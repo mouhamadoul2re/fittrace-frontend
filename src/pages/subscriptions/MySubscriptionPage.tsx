@@ -357,9 +357,17 @@ export default function MySubscriptionPage() {
   const pendingValidationPlan = plans.find(p => p.id === pendingValidationSub?.planId);
   const hasPendingRequest = !!pendingValidationSub;
 
+  /* Paiement initié mais pas encore confirmé reçu par la salle (étape avant même la demande de
+   * validation ci-dessus) : sans ce blocage, le client peut relancer un nouveau paiement pour le
+   * même plan (ou un autre) pendant que le précédent attend encore une confirmation manuelle. */
+  const pendingPayment = myPayments.find(p => p.status === 'PENDING');
+  const pendingPaymentPlan = plans.find(p => p.id === pendingPayment?.planId);
+  const hasPendingPayment = !hasPendingRequest && !!pendingPayment;
+  const pendingPlanId = pendingValidationSub?.planId ?? pendingPayment?.planId;
+
   /* Par défaut, amène directement sur "Changer de plan" si le client n'a encore rien à gérer. */
   useEffect(() => {
-    if (clientId && subFetched && !sub && !pendingValidationSub) {
+    if (clientId && subFetched && !sub && !pendingValidationSub && !pendingPayment) {
       setActiveTab('plans');
     }
   }, [clientId, subFetched]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -658,6 +666,22 @@ export default function MySubscriptionPage() {
           </div>
         )}
 
+        {/* ── Paiement en cours de vérification (renouvellement / upgrade / downgrade payant) ── */}
+        {sub && hasPendingPayment && (
+          <div className="relative z-10 flex items-center gap-3 mx-5 sm:mx-7 mt-4 px-4 py-3 rounded-2xl"
+            style={{ background: 'rgba(251,146,60,0.1)', border: '1px solid rgba(251,146,60,0.25)' }}>
+            <Clock3 size={16} style={{ color: '#fb923c', flexShrink: 0 }} />
+            <div>
+              <p className="text-xs font-bold" style={{ color: '#fb923c' }}>
+                Paiement en attente de confirmation pour {pendingPaymentPlan?.name ?? 'un autre plan'}
+              </p>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--text-2)' }}>
+                {gym?.name ?? 'La salle'} doit confirmer réception avant de traiter la demande. Votre abonnement actuel reste actif en attendant.
+              </p>
+            </div>
+          </div>
+        )}
+
         {loadingSub ? (
           <div className="relative z-10 p-6 flex items-center gap-3">
             <span style={{ color: accent }}><Spinner size="sm" /></span>
@@ -795,6 +819,21 @@ export default function MySubscriptionPage() {
             <p className="text-xs" style={{ color: 'var(--text-2)' }}>
               Votre demande pour <strong>{pendingValidationPlan?.name ?? 'un plan'}</strong> a été transmise à {gym?.name ?? 'la salle'}.
               Votre abonnement sera activé dès que le paiement sera confirmé.
+            </p>
+          </div>
+        ) : hasPendingPayment ? (
+          /* Paiement initié, pas encore confirmé reçu par la salle */
+          <div className="relative z-10 p-6 sm:p-9 text-center">
+            <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-3"
+              style={{ background: 'rgba(251,146,60,0.1)', border: '1px solid rgba(251,146,60,0.25)' }}>
+              <Clock3 size={26} style={{ color: '#fb923c' }} />
+            </div>
+            <p className="text-sm font-bold mb-1" style={{ color: 'var(--text)' }}>
+              Paiement en attente de confirmation
+            </p>
+            <p className="text-xs" style={{ color: 'var(--text-2)' }}>
+              Votre paiement pour <strong>{pendingPaymentPlan?.name ?? 'un plan'}</strong> a été enregistré.
+              {gym?.name ?? 'La salle'} doit confirmer sa réception avant que votre abonnement ne soit activé.
             </p>
           </div>
         ) : (
@@ -1031,7 +1070,7 @@ export default function MySubscriptionPage() {
                 plan={plan}
                 accent={accent}
                 currentSub={sub}
-                pendingPlanId={pendingValidationSub?.planId}
+                pendingPlanId={pendingPlanId}
                 clientId={clientId}
                 onAction={setConfirmAction}
                 onRequestPayment={setPaymentTarget}
