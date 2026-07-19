@@ -8,7 +8,7 @@ import {
 import { Button } from '../../components/ui/Button';
 import MeshBackground from '../../components/MeshBackground';
 
-const CONTACT_PHONE = '+221 78 230 56 09';
+const CONTACT_PHONE = '+221 78 230 56 07';
 const CONTACT_PHONE_WA = '221782305607';
 const CONTACT_EMAIL = 'fitnessappamine@gmail.com';
 

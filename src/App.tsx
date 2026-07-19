@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom';
+import { Routes, Route, Navigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useAuthStore } from './store/auth.store';
 import AppLayout from './layouts/AppLayout';
 
@@ -81,6 +81,15 @@ function RoleRoute({ roles, children }: { roles: Role[]; children: React.ReactNo
   return <>{children}</>;
 }
 
+/** Remonte en haut de page à chaque changement de route — sans ça, React Router garde la
+ * position de scroll de la page précédente (ex: on quitte la vitrine scrollée en bas et on
+ * arrive sur login/register déjà scrollé, la carte semble "collée en bas" au lieu d'être en haut). */
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  return null;
+}
+
 const GYM  = ['GYM_OWNER', 'STAFF'] as Role[];
 const OWNER_ONLY = ['GYM_OWNER']     as Role[];
 const ADMIN = ['SUPER_ADMIN']        as Role[];
@@ -97,6 +106,8 @@ export default function App() {
   useEffect(() => { init(); refreshSession(); }, [init, refreshSession]);
 
   return (
+    <>
+    <ScrollToTop />
     <Routes>
       {/* ── Public (sans auth) ── */}
       <Route path="/join/:qrToken"     element={<JoinGymPage />} />
@@ -155,5 +166,6 @@ export default function App() {
       <Route path="/" element={<GuestRoute><LandingPage /></GuestRoute>} />
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
+    </>
   );
 }
