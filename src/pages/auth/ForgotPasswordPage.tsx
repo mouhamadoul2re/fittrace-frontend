@@ -6,7 +6,7 @@ import { Input } from '../../components/ui/Input';
 import MeshBackground from '../../components/MeshBackground';
 import api from '../../lib/api';
 
-type Step = 'request' | 'reset' | 'done';
+type Step = 'request' | 'otp' | 'password' | 'done';
 type Channel = 'EMAIL' | 'SMS';
 
 export default function ForgotPasswordPage() {
@@ -49,13 +49,23 @@ export default function ForgotPasswordPage() {
       setMaskedContact(data.maskedContact);
       setSentChannel(data.channel);
       setCooldown(60);
-      setStep('reset');
+      setStep('otp');
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } }).response?.data?.message;
       setError(msg ?? 'Compte introuvable.');
     } finally {
       setLoading(false);
     }
+  }
+
+  // Le backend ne valide le code OTP qu'en même temps que le nouveau mot de passe (un seul
+  // endpoint pour les deux) : cette étape ne fait qu'avancer l'UI, la vérification réelle a lieu
+  // à la soumission finale dans handleReset.
+  function handleOtpContinue(e: React.FormEvent) {
+    e.preventDefault();
+    if (otp.join('').length < 6) { setError('Entrez le code OTP complet.'); return; }
+    setError('');
+    setStep('password');
   }
 
   async function handleReset(e: React.FormEvent) {
@@ -71,6 +81,9 @@ export default function ForgotPasswordPage() {
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } }).response?.data?.message;
       setError(msg ?? 'Code invalide ou expiré.');
+      // Le code n'a pas encore été vérifié côté serveur avant cette étape (voir handleOtpContinue) —
+      // une erreur ici vient très probablement du code lui-même, donc on renvoie l'utilisateur le corriger.
+      setStep('otp');
     } finally {
       setLoading(false);
     }
@@ -133,7 +146,7 @@ export default function ForgotPasswordPage() {
         style={{ boxShadow: '0 24px 80px rgba(0,0,0,0.6)' }}
       >
         {/* Brand */}
-        <div className="flex items-center justify-center gap-2.5 mb-8">
+        <Link to="/" className="flex items-center justify-center gap-2.5 mb-8 transition-opacity hover:opacity-80">
           <div
             className="w-10 h-10 rounded-2xl flex items-center justify-center"
             style={{ background: 'linear-gradient(135deg,#22d3ee,#0ea5e9)', boxShadow: '0 0 20px rgba(34,211,238,0.35)' }}
@@ -141,7 +154,7 @@ export default function ForgotPasswordPage() {
             <Dumbbell size={18} style={{ color: '#030407' }} />
           </div>
           <span className="font-black text-xl text-white tracking-tight">FitTrace</span>
-        </div>
+        </Link>
 
         {/* Step: request */}
         {step === 'request' && (
@@ -199,8 +212,8 @@ export default function ForgotPasswordPage() {
           </>
         )}
 
-        {/* Step: reset */}
-        {step === 'reset' && (
+        {/* Step: otp */}
+        {step === 'otp' && (
           <>
             <button
               onClick={() => setStep('request')}
@@ -209,13 +222,13 @@ export default function ForgotPasswordPage() {
             >
               <ArrowLeft size={14} /> Retour
             </button>
-            <h1 className="text-2xl font-black text-white text-center mb-1">Nouveau mot de passe</h1>
+            <h1 className="text-2xl font-black text-white text-center mb-1">Entrez le code</h1>
             <p className="text-sm text-center mb-7" style={{ color: 'rgba(var(--ink-rgb),0.4)' }}>
               Code envoyé{' '}
               {sentChannel === 'EMAIL' ? 'par email à' : 'par SMS au'}{' '}
               <span className="text-white font-semibold">{maskedContact}</span>
             </p>
-            <form onSubmit={handleReset} className="space-y-4">
+            <form onSubmit={handleOtpContinue} className="space-y-4">
               {/* OTP boxes */}
               <div>
                 <p className="label mb-2">Code OTP</p>
@@ -242,23 +255,6 @@ export default function ForgotPasswordPage() {
                   ))}
                 </div>
               </div>
-              <Input
-                label="Nouveau mot de passe"
-                type={showPwd ? 'text' : 'password'}
-                placeholder="Minimum 6 caractères"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                leftIcon={<Lock size={15} />}
-                rightIcon={
-                  <button
-                    type="button"
-                    onClick={() => setShowPwd((v) => !v)}
-                    style={{ color: 'rgba(var(--ink-rgb),0.35)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                  >
-                    {showPwd ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
-                }
-              />
               {error && (
                 <div
                   className="text-xs rounded-xl px-4 py-3"
@@ -275,8 +271,8 @@ export default function ForgotPasswordPage() {
                   {resendSuccess}
                 </div>
               )}
-              <Button type="submit" className="w-full" size="lg" loading={loading}>
-                Réinitialiser
+              <Button type="submit" className="w-full" size="lg">
+                Continuer
               </Button>
             </form>
 
@@ -291,6 +287,54 @@ export default function ForgotPasswordPage() {
                 {cooldown > 0 ? `Renvoyer dans ${cooldown}s` : 'Renvoyer le code'}
               </button>
             </div>
+          </>
+        )}
+
+        {/* Step: password */}
+        {step === 'password' && (
+          <>
+            <button
+              onClick={() => setStep('otp')}
+              className="flex items-center gap-1.5 text-sm font-medium mb-5 transition-opacity hover:opacity-70"
+              style={{ color: 'rgba(var(--ink-rgb),0.5)', background: 'none', border: 'none', cursor: 'pointer' }}
+            >
+              <ArrowLeft size={14} /> Retour
+            </button>
+            <h1 className="text-2xl font-black text-white text-center mb-1">Nouveau mot de passe</h1>
+            <p className="text-sm text-center mb-7" style={{ color: 'rgba(var(--ink-rgb),0.4)' }}>
+              Choisissez votre nouveau mot de passe
+            </p>
+            <form onSubmit={handleReset} className="space-y-4">
+              <Input
+                label="Nouveau mot de passe"
+                type={showPwd ? 'text' : 'password'}
+                placeholder="Minimum 6 caractères"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                leftIcon={<Lock size={15} />}
+                rightIcon={
+                  <button
+                    type="button"
+                    onClick={() => setShowPwd((v) => !v)}
+                    style={{ color: 'rgba(var(--ink-rgb),0.35)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                  >
+                    {showPwd ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                }
+                autoFocus
+              />
+              {error && (
+                <div
+                  className="text-xs rounded-xl px-4 py-3"
+                  style={{ color: '#f87171', background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)' }}
+                >
+                  {error}
+                </div>
+              )}
+              <Button type="submit" className="w-full" size="lg" loading={loading}>
+                Réinitialiser
+              </Button>
+            </form>
           </>
         )}
 

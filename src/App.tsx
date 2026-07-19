@@ -32,6 +32,7 @@ import TenantTeamPage from './pages/tenant/TenantTeamPage';
 import TenantAuditLogPage from './pages/tenant/TenantAuditLogPage';
 import JoinGymPage          from './pages/public/JoinGymPage';
 import SearchGymPage        from './pages/public/SearchGymPage';
+import LandingPage          from './pages/public/LandingPage';
 import PaymentCallbackPage  from './pages/payment/PaymentCallbackPage';
 import AdminGymDetailPage   from './pages/admin/AdminGymDetailPage';
 import MyQrPage             from './pages/client/MyQrPage';
@@ -144,7 +145,7 @@ export default function App() {
       </Route>
 
       {/* ── Redirections ── */}
-      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/" element={<GuestRoute><LandingPage /></GuestRoute>} />
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );

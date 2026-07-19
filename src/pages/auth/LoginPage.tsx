@@ -106,7 +106,7 @@ export default function LoginPage() {
         style={{ boxShadow: '0 24px 80px rgba(0,0,0,0.6)' }}
       >
         {/* Brand */}
-        <div className="flex items-center justify-center gap-2.5 mb-8">
+        <Link to="/" className="flex items-center justify-center gap-2.5 mb-8 transition-opacity hover:opacity-80">
           <div
             className="w-10 h-10 rounded-2xl flex items-center justify-center"
             style={{ background: 'linear-gradient(135deg,#22d3ee,#0ea5e9)', boxShadow: '0 0 20px rgba(34,211,238,0.35)' }}
@@ -114,7 +114,7 @@ export default function LoginPage() {
             <Dumbbell size={18} style={{ color: '#030407' }} />
           </div>
           <span className="font-black text-xl text-white tracking-tight">FitTrace</span>
-        </div>
+        </Link>
 
         <h1 className="text-3xl font-black text-white text-center mb-1">Bon retour 👋</h1>
         <p className="text-sm text-center mb-7" style={{ color: 'rgba(var(--ink-rgb),0.4)' }}>
