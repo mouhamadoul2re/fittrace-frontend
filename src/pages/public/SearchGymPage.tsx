@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Search, Building2, MapPin, Clock3, Dumbbell, CheckCircle2, CreditCard } from 'lucide-react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '../../store/auth.store';
 import MeshBackground from '../../components/MeshBackground';
 import api from '../../lib/api';
@@ -23,36 +23,23 @@ export default function SearchGymPage() {
 
   const [query, setQuery]   = useState('');
   const [gym, setGym]       = useState<GymInfo | null>(null);
-  const [notFound, setNotFound] = useState(false);
-  const [searching, setSearching] = useState(false);
   const [joined, setJoined] = useState(false);
   const [joinError, setJoinError] = useState('');
-  const [searchError, setSearchError] = useState('');
 
-  async function handleSearch(e: React.FormEvent) {
-    e.preventDefault();
-    if (!query.trim()) return;
-    setSearching(true);
-    setGym(null);
-    setNotFound(false);
-    setSearchError('');
+  const { data: allGyms = [], isLoading, isError } = useQuery<GymInfo[]>({
+    queryKey: ['public-gyms'],
+    queryFn:  () => api.get<GymInfo[]>('/tenants/api/v1/tenants/public').then(r => r.data),
+  });
+
+  const q = query.trim().toLowerCase();
+  const results = q.length === 0 ? [] : allGyms.filter(g =>
+    g.name.toLowerCase().includes(q) || g.slug.toLowerCase().includes(q)
+  );
+
+  function selectGym(g: GymInfo) {
+    setGym(g);
     setJoined(false);
     setJoinError('');
-    try {
-      // Essaie par QR token d'abord, puis par slug
-      const res = await api.get<GymInfo>(`/tenants/api/v1/tenants/by-qr/${query.trim()}`).catch(() =>
-        api.get<GymInfo>(`/tenants/api/v1/tenants/by-slug/${query.trim()}`)
-      );
-      setGym(res.data);
-    } catch (err: any) {
-      if (err.response?.status === 404) {
-        setNotFound(true);
-      } else {
-        setSearchError('Erreur de connexion. Réessayez.');
-      }
-    } finally {
-      setSearching(false);
-    }
   }
 
   const joinMutation = useMutation({
@@ -86,50 +73,77 @@ export default function SearchGymPage() {
           </p>
         </div>
 
-        {/* Search form */}
-        <form onSubmit={handleSearch} className="flex gap-2 mb-6">
-          <div className="relative flex-1">
+        {/* Search input */}
+        {!gym && (
+          <div className="relative mb-4">
             <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: 'rgba(var(--ink-rgb),0.3)' }} />
             <input
               className="input-field pl-12 h-12 text-base"
-              placeholder="Ex : fitzone-dakar"
+              placeholder="Tapez le nom de votre salle…"
               value={query}
-              onChange={e => { setQuery(e.target.value); setGym(null); setNotFound(false); }}
+              onChange={e => setQuery(e.target.value)}
               autoFocus
             />
           </div>
-          <button
-            type="submit"
-            disabled={!query.trim() || searching}
-            className="btn-primary h-12 px-5 flex items-center gap-2 text-sm font-bold flex-shrink-0"
-          >
-            {searching
-              ? <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-              : <Search size={15} />}
-          </button>
-        </form>
+        )}
 
-        {/* Not found */}
-        {notFound && (
-          <div className="p-4 rounded-2xl text-center scale-in"
-            style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)' }}>
-            <p className="text-sm font-semibold" style={{ color: '#f87171' }}>Salle introuvable</p>
-            <p className="text-xs mt-1" style={{ color: 'rgba(var(--ink-rgb),0.4)' }}>
-              Vérifiez l'identifiant ou demandez le QR code à votre salle.
-            </p>
+        {/* Erreur réseau/serveur */}
+        {isError && (
+          <div className="p-4 rounded-2xl text-center scale-in mb-4"
+            style={{ background: 'rgba(251,146,60,0.08)', border: '1px solid rgba(251,146,60,0.2)' }}>
+            <p className="text-sm font-semibold" style={{ color: '#fb923c' }}>Erreur de connexion. Réessayez.</p>
           </div>
         )}
 
-        {/* Erreur réseau/serveur — distincte du "introuvable" */}
-        {searchError && (
-          <div className="p-4 rounded-2xl text-center scale-in"
-            style={{ background: 'rgba(251,146,60,0.08)', border: '1px solid rgba(251,146,60,0.2)' }}>
-            <p className="text-sm font-semibold" style={{ color: '#fb923c' }}>{searchError}</p>
+        {/* Résultats de recherche */}
+        {!gym && q.length > 0 && (
+          <div className="space-y-1 mb-6">
+            {isLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="w-6 h-6 border-2 border-[#22d3ee] border-t-transparent rounded-full animate-spin" />
+              </div>
+            ) : results.length === 0 ? (
+              <div className="p-4 rounded-2xl text-center scale-in"
+                style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)' }}>
+                <p className="text-sm font-semibold" style={{ color: '#f87171' }}>Aucune salle trouvée</p>
+                <p className="text-xs mt-1" style={{ color: 'rgba(var(--ink-rgb),0.4)' }}>
+                  Vérifiez l'orthographe ou demandez le QR code à votre salle.
+                </p>
+              </div>
+            ) : (
+              results.map(g => (
+                <button
+                  key={g.id}
+                  onClick={() => selectGym(g)}
+                  className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-all"
+                  style={{ background: 'rgba(var(--ink-rgb),0.03)', border: '1px solid rgba(var(--ink-rgb),0.06)' }}
+                >
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+                    style={{ background: g.primaryColor ?? '#22d3ee' }}>
+                    <Dumbbell size={15} className="text-white" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-white truncate">{g.name}</p>
+                    <p className="text-xs mt-0.5 truncate" style={{ color: 'rgba(var(--ink-rgb),0.35)' }}>
+                      {g.address ?? g.slug}
+                    </p>
+                  </div>
+                </button>
+              ))
+            )}
           </div>
         )}
 
         {/* Gym found — déjà membre */}
         {gym && alreadyMember && !joined && (
+          <>
+          <button
+            onClick={() => setGym(null)}
+            className="flex items-center gap-1.5 text-xs mb-4 transition-colors"
+            style={{ color: 'rgba(var(--ink-rgb),0.4)' }}
+          >
+            ← Retour aux résultats
+          </button>
           <div className="rounded-2xl overflow-hidden scale-in"
             style={{ border: `1px solid rgba(74,222,128,0.2)`, borderTop: `3px solid #4ade80` }}>
             <div className="p-5 flex items-center gap-4">
@@ -159,10 +173,19 @@ export default function SearchGymPage() {
               </button>
             </div>
           </div>
+          </>
         )}
 
         {/* Gym found — pas encore membre */}
         {gym && !alreadyMember && !joined && (
+          <>
+          <button
+            onClick={() => setGym(null)}
+            className="flex items-center gap-1.5 text-xs mb-4 transition-colors"
+            style={{ color: 'rgba(var(--ink-rgb),0.4)' }}
+          >
+            ← Retour aux résultats
+          </button>
           <div className="rounded-2xl overflow-hidden scale-in"
             style={{ border: `1px solid rgba(var(--ink-rgb),0.1)`, borderTop: `3px solid ${accent}` }}>
             <div className="p-5 flex items-start gap-4">
@@ -217,6 +240,7 @@ export default function SearchGymPage() {
               )}
             </div>
           </div>
+          </>
         )}
 
         {/* Success */}
