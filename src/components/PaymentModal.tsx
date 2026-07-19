@@ -95,19 +95,6 @@ export default function PaymentModal({
     },
   });
 
-  const confirmMutation = useMutation({
-    mutationFn: async () => {
-      if (!payment) throw new Error('No payment');
-      // Le sandbox-confirm déclenche déjà l'activation de l'abonnement côté serveur.
-      await api.post(`/payments/api/v1/payments/sandbox/confirm/${payment.id}`);
-    },
-    onSuccess: () => setStep('done'),
-    onError: (err: any) => {
-      setErrorMsg(err.response?.data?.message ?? 'Erreur lors de la confirmation.');
-      setStep('error');
-    },
-  });
-
   if (!open) return null;
 
   const selectedProvider = PROVIDERS.find(p => p.id === provider);
@@ -289,16 +276,16 @@ export default function PaymentModal({
               )}
 
               <div className="rounded-xl p-4" style={{ background: 'rgba(var(--ink-rgb),0.03)', border: '1px solid rgba(var(--ink-rgb),0.06)' }}>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-center mb-3" style={{ color: 'rgba(var(--ink-rgb),0.25)' }}>
-                  Mode sandbox — test uniquement
+                <p className="text-xs text-center mb-3" style={{ color: 'rgba(var(--ink-rgb),0.45)' }}>
+                  Une fois le paiement effectué sur {selectedProvider?.label ?? 'votre application mobile money'},
+                  confirmez ici — la salle validera la réception.
                 </p>
                 <button
                   className="w-full py-3 text-sm font-bold rounded-xl flex items-center justify-center gap-2 transition-all"
-                  disabled={confirmMutation.isPending}
-                  onClick={() => confirmMutation.mutate()}
+                  onClick={() => setStep('done')}
                   style={{ background: 'rgba(74,222,128,0.1)', border: '1px solid rgba(74,222,128,0.2)', color: '#4ade80' }}
                 >
-                  {confirmMutation.isPending ? <Spinner size="sm" /> : '✓ Simuler confirmation'}
+                  ✓ J'ai effectué le paiement
                 </button>
               </div>
             </div>
