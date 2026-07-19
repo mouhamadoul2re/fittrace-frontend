@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { PhoneInput } from '../../components/ui/PhoneInput';
 import MeshBackground from '../../components/MeshBackground';
+import ThemeToggle from '../../components/ThemeToggle';
 import api from '../../lib/api';
 
 export default function RegisterPage() {
@@ -65,6 +66,7 @@ export default function RegisterPage() {
       style={{ background: 'var(--bg)' }}
     >
       <MeshBackground />
+      <ThemeToggle />
 
       <div
         className="w-full max-w-sm relative z-10 glass-card p-8"

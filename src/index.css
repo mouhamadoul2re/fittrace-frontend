@@ -102,6 +102,10 @@
   [data-theme="light"] .app-content .kpi-num      { color: #0d1117 !important; }
   [data-theme="light"] .app-content .label        { color: rgba(0,0,0,0.42) !important; }
 
+  [data-theme="light"] .landing-header {
+    background: rgba(255,255,255,0.75);
+  }
+
   /* Glass cards */
   [data-theme="light"] .glass-card {
     background: #ffffff !important;
@@ -307,6 +311,11 @@
      dessus en mode clair et bascule vers un fond blanc avec le bon contraste de texte. */
   .dropdown-panel {
     background: rgba(10,11,15,0.98);
+  }
+
+  /* Barre de navigation de la vitrine (page publique, hors AppLayout) */
+  .landing-header {
+    background: rgba(3,4,7,0.75);
   }
   .glass-card-hover {
     transition: border-color 200ms, box-shadow 200ms;

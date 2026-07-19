@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import { useAuthStore } from '../../store/auth.store';
 import { userFromToken } from '../../store/auth.store';
 import MeshBackground from '../../components/MeshBackground';
+import ThemeToggle from '../../components/ThemeToggle';
 import api from '../../lib/api';
 import type { TokenPair } from '../../types';
 
@@ -110,6 +111,7 @@ export default function VerifyOtpPage() {
       style={{ background: 'var(--bg)' }}
     >
       <MeshBackground />
+      <ThemeToggle />
 
       <div
         className="w-full max-w-sm relative z-10 glass-card p-6 sm:p-8"

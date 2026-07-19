@@ -4,6 +4,7 @@ import { Mail, Phone, Lock, Eye, EyeOff, Dumbbell, ArrowLeft, CheckCircle2, Refr
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import MeshBackground from '../../components/MeshBackground';
+import ThemeToggle from '../../components/ThemeToggle';
 import api from '../../lib/api';
 
 type Step = 'request' | 'otp' | 'password' | 'done';
@@ -140,6 +141,7 @@ export default function ForgotPasswordPage() {
       style={{ background: 'var(--bg)' }}
     >
       <MeshBackground />
+      <ThemeToggle />
 
       <div
         className="w-full max-w-sm relative z-10 glass-card p-6 sm:p-8"
