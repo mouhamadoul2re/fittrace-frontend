@@ -156,7 +156,7 @@ export default function ClientListPage() {
         title="Clients"
         subtitle={`${clients?.length ?? 0} membre${(clients?.length ?? 0) !== 1 ? 's' : ''} au total${expiringSoonCount > 0 ? ` · ${expiringSoonCount} abonnement${expiringSoonCount > 1 ? 's' : ''} expire${expiringSoonCount > 1 ? 'nt' : ''} sous 7j` : ''}`}
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button variant="secondary" icon={<Download size={15} />} size="sm" onClick={exportCSV}>
               Exporter
             </Button>

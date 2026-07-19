@@ -523,9 +523,9 @@ export default function MySubscriptionPage() {
             style={{ background: accent }}>
             <Dumbbell size={18} className="text-white" />
           </div>
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <p className="text-xs font-bold text-white/60 uppercase tracking-wide">Salle active</p>
-            <p className="text-lg font-bold text-white">{gym.name}</p>
+            <p className="text-lg font-bold text-white truncate">{gym.name}</p>
           </div>
         </div>
       )}

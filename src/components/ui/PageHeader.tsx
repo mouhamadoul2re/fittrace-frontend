@@ -9,8 +9,8 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, subtitle, action, className = '' }: PageHeaderProps) {
   return (
-    <div className={`flex items-start justify-between gap-4 mb-6 ${className}`}>
-      <div>
+    <div className={`flex flex-wrap items-start justify-between gap-4 mb-6 ${className}`}>
+      <div className="min-w-0">
         <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text)' }}>
           {title}
         </h1>

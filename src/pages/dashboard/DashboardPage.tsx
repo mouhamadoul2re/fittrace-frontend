@@ -572,9 +572,11 @@ export default function DashboardPage() {
                   <Avatar name={name} size="sm" src={resolveLogoUrl(c.photoUrl)} />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-white truncate">{name}</p>
-                    <p className="text-xs truncate" style={{ color: 'var(--text-3)' }}>{c.phone}</p>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <p className="text-xs truncate min-w-0" style={{ color: 'var(--text-3)' }}>{c.phone}</p>
+                      <Badge variant={statusVariant(c.status)} className="flex-shrink-0">{c.status}</Badge>
+                    </div>
                   </div>
-                  <Badge variant={statusVariant(c.status)}>{c.status}</Badge>
                 </div>
               );
             })}

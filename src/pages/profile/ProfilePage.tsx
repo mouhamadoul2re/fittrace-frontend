@@ -209,8 +209,8 @@ export default function ProfilePage() {
             <Avatar name={user?.email ?? user?.phone ?? ''} size="lg" />
           )}
           <div className="flex-1 min-w-0">
-            <p className="text-base font-bold text-[var(--text)]">{user?.email ?? user?.phone}</p>
-            <p className="text-sm text-[var(--text-2)]">{user?.phone}</p>
+            <p className="text-base font-bold text-[var(--text)] truncate">{user?.email ?? user?.phone}</p>
+            <p className="text-sm text-[var(--text-2)] truncate">{user?.phone}</p>
             <Badge variant={user?.role === 'GYM_OWNER' ? 'active' : 'pending'} className="mt-1">
               {user?.role?.replace('_', ' ')}
             </Badge>
@@ -218,17 +218,17 @@ export default function ProfilePage() {
         </div>
 
         <div className="grid grid-cols-2 gap-3 text-sm">
-          <div className="bg-[var(--surface-2)] rounded-xl p-3">
+          <div className="bg-[var(--surface-2)] rounded-xl p-3 min-w-0">
             <div className="flex items-center gap-1.5 text-[var(--text-3)] text-xs mb-1">
               <Phone size={11} /> Téléphone
             </div>
-            <p className="text-[var(--text)] font-medium">{user?.phone}</p>
+            <p className="text-[var(--text)] font-medium truncate">{user?.phone}</p>
           </div>
-          <div className="bg-[var(--surface-2)] rounded-xl p-3">
+          <div className="bg-[var(--surface-2)] rounded-xl p-3 min-w-0">
             <div className="flex items-center gap-1.5 text-[var(--text-3)] text-xs mb-1">
               <Mail size={11} /> Email
             </div>
-            <p className="text-[var(--text)] font-medium">{user?.email ?? '—'}</p>
+            <p className="text-[var(--text)] font-medium truncate">{user?.email ?? '—'}</p>
           </div>
         </div>
       </Card>
