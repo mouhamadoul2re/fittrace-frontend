@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, X, MapPin, Clock3, Dumbbell, Check } from 'lucide-react';
 import { Button } from './ui/Button';
+import { PhoneInput } from './ui/PhoneInput';
 import { Spinner } from './ui/Spinner';
 import api from '../lib/api';
 import type { PlatformPlan } from '../types';
@@ -115,10 +116,7 @@ export default function NewGymModal({ onClose, onCreated }: { onClose: () => voi
                   <label className="label block mb-1.5">Adresse</label>
                   <input className="input-field" placeholder="Quartier, Ville" value={address} onChange={e => setAddress(e.target.value)} />
                 </div>
-                <div>
-                  <label className="label block mb-1.5">Téléphone salle</label>
-                  <input className="input-field" placeholder="+221 77 000 00 00" value={phone} onChange={e => setPhone(e.target.value)} />
-                </div>
+                <PhoneInput label="Téléphone salle" value={phone} onChange={setPhone} />
                 <div>
                   <label className="label block mb-1.5">Email salle</label>
                   <input className="input-field" type="email" placeholder="contact@salle.com" value={email} onChange={e => setEmail(e.target.value)} />
@@ -150,10 +148,7 @@ export default function NewGymModal({ onClose, onCreated }: { onClose: () => voi
                   <label className="label block mb-1.5">Email propriétaire *</label>
                   <input className="input-field" type="email" placeholder="patron@salle.com" value={ownerEmail} onChange={e => setOwnerEmail(e.target.value)} required />
                 </div>
-                <div>
-                  <label className="label block mb-1.5">Téléphone propriétaire *</label>
-                  <input className="input-field" placeholder="+221 77 000 00 00" value={ownerPhone} onChange={e => setOwnerPhone(e.target.value)} required />
-                </div>
+                <PhoneInput label="Téléphone propriétaire *" value={ownerPhone} onChange={setOwnerPhone} required />
               </div>
             </div>
 

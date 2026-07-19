@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { Phone, Mail, Lock, Eye, EyeOff, Dumbbell, User, Gift } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Dumbbell, User, Gift } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { PhoneInput } from '../../components/ui/PhoneInput';
 import MeshBackground from '../../components/MeshBackground';
 import api from '../../lib/api';
-import { sanitizePhoneInput } from '../../lib/phone';
 
 export default function RegisterPage() {
   const [firstName, setFirstName] = useState('');
@@ -118,13 +118,11 @@ export default function RegisterPage() {
             leftIcon={<User size={15} />}
             autoComplete="family-name"
           />
-          <Input
+          <PhoneInput
             label="Téléphone *"
-            type="tel"
-            placeholder="+221 77 000 00 00"
             value={phone}
-            onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
-            leftIcon={<Phone size={15} />}
+            onChange={setPhone}
+            required
             autoComplete="tel"
           />
           <Input

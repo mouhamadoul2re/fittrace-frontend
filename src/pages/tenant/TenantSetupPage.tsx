@@ -5,6 +5,7 @@ import { useAuthStore } from '../../store/auth.store';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
+import { PhoneInput } from '../../components/ui/PhoneInput';
 import api from '../../lib/api';
 import { resolveLogoUrl } from '../../lib/media';
 
@@ -128,15 +129,7 @@ export default function TenantSetupPage() {
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="label block mb-1.5">Téléphone</label>
-                  <input
-                    className="input-field"
-                    value={phone}
-                    onChange={e => setPhone(e.target.value)}
-                    placeholder="+221 77 000 00 00"
-                  />
-                </div>
+                <PhoneInput label="Téléphone" value={phone} onChange={setPhone} />
                 <div>
                   <label className="label block mb-1.5">Email</label>
                   <input

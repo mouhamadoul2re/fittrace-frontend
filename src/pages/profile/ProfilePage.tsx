@@ -5,13 +5,13 @@ import { useAuthStore } from '../../store/auth.store';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
+import { PhoneInput } from '../../components/ui/PhoneInput';
 import { Button } from '../../components/ui/Button';
 import { Avatar } from '../../components/ui/Avatar';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Spinner } from '../../components/ui/Spinner';
 import api from '../../lib/api';
-import { sanitizePhoneInput } from '../../lib/phone';
 import { resolveLogoUrl } from '../../lib/media';
 import type { Tenant, Client } from '../../types';
 
@@ -174,7 +174,7 @@ export default function ProfilePage() {
 
   function setTenantField(k: keyof typeof tenantForm) {
     return (e: React.ChangeEvent<HTMLInputElement>) =>
-      setTenantForm(f => ({ ...f, [k]: k === 'phone' ? sanitizePhoneInput(e.target.value) : e.target.value }));
+      setTenantForm(f => ({ ...f, [k]: e.target.value }));
   }
 
   return (
@@ -408,7 +408,7 @@ export default function ProfilePage() {
             <Input label="Nom de la salle" placeholder="FitZone Dakar" value={tenantForm.name} onChange={setTenantField('name')} leftIcon={<Building2 size={14} />} />
             <Input label="Description" placeholder="La meilleure salle de sport..." value={tenantForm.description} onChange={setTenantField('description')} />
             <div className="grid grid-cols-2 gap-3">
-              <Input label="Téléphone" type="tel" placeholder="+221..." value={tenantForm.phone} onChange={setTenantField('phone')} leftIcon={<Phone size={14} />} />
+              <PhoneInput label="Téléphone" value={tenantForm.phone} onChange={(phone) => setTenantForm(f => ({ ...f, phone }))} />
               <Input label="Email" type="email" placeholder="contact@salle.com" value={tenantForm.email} onChange={setTenantField('email')} leftIcon={<Mail size={14} />} />
             </div>
             <Input label="Adresse" placeholder="Rue 10, Dakar" value={tenantForm.address} onChange={setTenantField('address')} />

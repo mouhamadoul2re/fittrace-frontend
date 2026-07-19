@@ -8,6 +8,7 @@ import { Avatar } from '../../components/ui/Avatar';
 import { Spinner } from '../../components/ui/Spinner';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Button } from '../../components/ui/Button';
+import { PhoneInput } from '../../components/ui/PhoneInput';
 import api from '../../lib/api';
 import type { User as UserType, UserRole, Tenant } from '../../types';
 
@@ -115,10 +116,7 @@ function EditUserModal({
             <label className="label block mb-1.5">Email</label>
             <input className="input-field" type="email" placeholder="email@exemple.com" value={email} onChange={e => setEmail(e.target.value)} />
           </div>
-          <div>
-            <label className="label block mb-1.5">Téléphone</label>
-            <input className="input-field" placeholder="+221771234567" value={phone} onChange={e => setPhone(e.target.value)} required />
-          </div>
+          <PhoneInput label="Téléphone" value={phone} onChange={setPhone} required />
           <div>
             <label className="label block mb-1.5">Rôle</label>
             <select className="input-field" value={role} onChange={e => setRole(e.target.value as UserRole)} style={{ cursor: 'pointer' }}>

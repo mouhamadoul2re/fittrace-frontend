@@ -3,11 +3,11 @@ import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Phone, Mail, Lock, Eye, EyeOff, Dumbbell } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { PhoneInput } from '../../components/ui/PhoneInput';
 import { useAuthStore } from '../../store/auth.store';
 import { userFromToken } from '../../store/auth.store';
 import MeshBackground from '../../components/MeshBackground';
 import api from '../../lib/api';
-import { sanitizePhoneInput } from '../../lib/phone';
 import type { TokenPair } from '../../types';
 
 const floatingBadges = [
@@ -144,15 +144,19 @@ export default function LoginPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
-            label={tab === 'phone' ? 'Téléphone' : 'Email'}
-            type={tab === 'phone' ? 'tel' : 'email'}
-            placeholder={tab === 'phone' ? '+221 77 000 00 00' : 'vous@exemple.com'}
-            value={identifier}
-            onChange={(e) => setIdentifier(tab === 'phone' ? sanitizePhoneInput(e.target.value) : e.target.value)}
-            leftIcon={tab === 'phone' ? <Phone size={15} /> : <Mail size={15} />}
-            autoComplete={tab === 'phone' ? 'tel' : 'email'}
-          />
+          {tab === 'phone' ? (
+            <PhoneInput label="Téléphone" value={identifier} onChange={setIdentifier} autoComplete="tel" />
+          ) : (
+            <Input
+              label="Email"
+              type="email"
+              placeholder="vous@exemple.com"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              leftIcon={<Mail size={15} />}
+              autoComplete="email"
+            />
+          )}
           <div>
             <Input
               label="Mot de passe"

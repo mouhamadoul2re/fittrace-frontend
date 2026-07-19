@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { UserPlus, Users, Mail, Phone, Send, UserX, UserCheck } from 'lucide-react';
+import { UserPlus, Users, Mail, Send, UserX, UserCheck } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Avatar } from '../../components/ui/Avatar';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { PhoneInput } from '../../components/ui/PhoneInput';
 import { Modal } from '../../components/ui/Modal';
 import { Spinner } from '../../components/ui/Spinner';
 import { EmptyState } from '../../components/ui/EmptyState';
 import api from '../../lib/api';
-import { sanitizePhoneInput } from '../../lib/phone';
 
 interface TeamMember {
   id: string;
@@ -54,15 +54,7 @@ function AddStaffModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
           <Input label="Prénom" value={firstName} onChange={e => setFirstName(e.target.value)} required />
           <Input label="Nom" value={lastName} onChange={e => setLastName(e.target.value)} required />
         </div>
-        <Input
-          label="Téléphone"
-          type="tel"
-          placeholder="+221771234567"
-          value={phone}
-          onChange={e => setPhone(sanitizePhoneInput(e.target.value))}
-          leftIcon={<Phone size={15} />}
-          required
-        />
+        <PhoneInput label="Téléphone" value={phone} onChange={setPhone} required />
         <Input
           label="Email"
           type="email"

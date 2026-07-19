@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, User, Phone, Mail, Save } from 'lucide-react';
+import { ArrowLeft, User, Mail, Save } from 'lucide-react';
 import { useAuthStore } from '../../store/auth.store';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
+import { PhoneInput } from '../../components/ui/PhoneInput';
 import { Button } from '../../components/ui/Button';
 import { PageHeader } from '../../components/ui/PageHeader';
 import api from '../../lib/api';
-import { sanitizePhoneInput } from '../../lib/phone';
 import type { Client } from '../../types';
 
 export default function ClientFormPage() {
@@ -83,7 +83,7 @@ export default function ClientFormPage() {
 
   function set(field: keyof typeof form) {
     return (e: React.ChangeEvent<HTMLInputElement>) =>
-      setForm(f => ({ ...f, [field]: field === 'phone' ? sanitizePhoneInput(e.target.value) : e.target.value }));
+      setForm(f => ({ ...f, [field]: e.target.value }));
   }
 
   if (loadingData) {
@@ -128,13 +128,10 @@ export default function ClientFormPage() {
               error={errors.lastName}
             />
           </div>
-          <Input
+          <PhoneInput
             label="Téléphone *"
-            type="tel"
-            placeholder="+221 77 000 00 00"
             value={form.phone}
-            onChange={set('phone')}
-            leftIcon={<Phone size={15} />}
+            onChange={(phone) => setForm(f => ({ ...f, phone }))}
             error={errors.phone}
           />
           <Input

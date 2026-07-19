@@ -12,6 +12,7 @@ import { Badge, statusVariant } from '../../components/ui/Badge';
 import { Avatar } from '../../components/ui/Avatar';
 import { resolveLogoUrl } from '../../lib/media';
 import { Button } from '../../components/ui/Button';
+import { PhoneInput } from '../../components/ui/PhoneInput';
 import { Spinner } from '../../components/ui/Spinner';
 import { EmptyState } from '../../components/ui/EmptyState';
 import api from '../../lib/api';
@@ -187,10 +188,7 @@ function EditOwnerModal({
             <label className="label block mb-1.5">Email</label>
             <input className="input-field text-sm w-full" type="email" placeholder="email@exemple.com" value={email} onChange={e => setEmail(e.target.value)} />
           </div>
-          <div>
-            <label className="label block mb-1.5">Téléphone</label>
-            <input className="input-field text-sm w-full" placeholder="+221771234567" value={phone} onChange={e => setPhone(e.target.value)} />
-          </div>
+          <PhoneInput label="Téléphone" value={phone} onChange={setPhone} />
 
           {error && <p className="text-xs px-3 py-2.5 rounded-xl bg-[rgba(248,113,113,0.1)] text-[#f87171] border border-[rgba(248,113,113,0.2)]">{error}</p>}
 

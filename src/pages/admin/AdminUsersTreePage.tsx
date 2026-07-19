@@ -5,6 +5,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
 import { TreeNode } from '../../components/ui/TreeNode';
 import { Spinner } from '../../components/ui/Spinner';
+import { PhoneInput } from '../../components/ui/PhoneInput';
 import api from '../../lib/api';
 import { useAuthStore } from '../../store/auth.store';
 import type { User as UserType, Tenant } from '../../types';
@@ -105,7 +106,7 @@ function EditUserModal({
         {field('Prénom', firstName, setFirstName)}
         {field('Nom', lastName, setLastName)}
         {field('Email', email, setEmail, 'email')}
-        {field('Téléphone', phone, setPhone, 'tel')}
+        <PhoneInput label="Téléphone" value={phone} onChange={setPhone} />
         <div className="flex gap-2 pt-1">
           <button onClick={onCancel} className="btn-secondary flex-1 py-2.5 text-sm">Annuler</button>
           <button
