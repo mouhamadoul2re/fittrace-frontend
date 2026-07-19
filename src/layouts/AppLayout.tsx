@@ -339,6 +339,14 @@ export default function AppLayout() {
     }
   }, [isClient, user?.tenantId, location.pathname, navigate]);
 
+  // AppLayout ne se démonte pas entre deux pages (seul l'Outlet change) : une modale ouverte
+  // (scanner QR, recherche de salle...) restait donc affichée par-dessus la nouvelle page si on
+  // changeait d'onglet sans la fermer d'abord — d'où la superposition. On la ferme au changement de route.
+  useEffect(() => {
+    setActiveModal(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
+
   const { data: tenant } = useQuery<TenantInfo>({
     queryKey: ['tenant', user?.tenantId],
     queryFn: () => api.get<TenantInfo>(`/tenants/api/v1/tenants/${user?.tenantId}`).then(r => r.data),
