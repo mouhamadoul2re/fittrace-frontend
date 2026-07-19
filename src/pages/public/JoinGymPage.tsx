@@ -314,7 +314,7 @@ export default function JoinGymPage() {
                 </button>
                 <button
                   className="btn-secondary w-full py-3 text-sm font-bold"
-                  onClick={() => navigate(`/login?tenantId=${tenant.id}`)}
+                  onClick={() => navigate(`/login?tenantId=${tenant.id}&returnTo=${encodeURIComponent(`/join/${qrToken}`)}`)}
                 >
                   Déjà membre ? Se connecter
                 </button>

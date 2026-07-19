@@ -28,6 +28,10 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const tenantId = searchParams.get('tenantId');
+  const returnTo = searchParams.get('returnTo');
+  // Sécurité : n'honore qu'un chemin relatif interne (ex: revenir sur l'écran de badge après
+  // reconnexion depuis un QR code) — jamais une URL externe fournie via le paramètre.
+  const safeReturnTo = returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -64,7 +68,7 @@ export default function LoginPage() {
           // Le rattachement à la nouvelle salle a échoué : l'utilisateur reste connecté normalement.
         }
       }
-      navigate(user.role === 'CLIENT' ? '/subscriptions/my' : '/dashboard');
+      navigate(safeReturnTo ?? (user.role === 'CLIENT' ? '/subscriptions/my' : '/dashboard'));
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } }).response?.data?.message;
       setError(msg ?? 'Identifiants incorrects. Réessayez.');

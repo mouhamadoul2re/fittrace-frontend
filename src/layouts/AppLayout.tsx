@@ -5,13 +5,14 @@ import {
   LayoutDashboard, Users, CreditCard, QrCode, DollarSign,
   User, Building2, BarChart3, LogOut, Dumbbell, Bell,
   Wallet, ChevronDown, PanelLeftClose, PanelLeftOpen,
-  Sun, Moon, Search, Calendar, Clock, AlertTriangle, BellOff, Scale, Inbox,
+  Sun, Moon, Search, Calendar, Clock, AlertTriangle, BellOff, Scale, Inbox, ScanLine,
 } from 'lucide-react';
 import { useThemeStore } from '../store/theme.store';
 import { useAuthStore } from '../store/auth.store';
 import { Avatar } from '../components/ui/Avatar';
 import MeshBackground from '../components/MeshBackground';
 import SearchGymModal from '../components/SearchGymModal';
+import QrScannerModal from '../components/QrScannerModal';
 import api from '../lib/api';
 import { resolveLogoUrl } from '../lib/media';
 
@@ -127,6 +128,7 @@ function navGroups(role: string, disabledFeatures: Set<string> = new Set()): Gro
       { to: '/client/progress',  label: 'Ma progression',    icon: <Scale      size={17} />, featureKey: 'progress' },
       { to: '/client/payments',  label: 'Mes paiements',     icon: <Wallet     size={17} />, featureKey: 'payments' },
       { to: '/client/qr',        label: 'Mon QR Code',       icon: <QrCode     size={17} />, featureKey: 'client_qr' },
+      { action: 'scan-qr',       label: 'Scanner pour badger', icon: <ScanLine  size={17} />, featureKey: 'client_qr' },
       { action: 'search-gym',    label: 'Rejoindre une salle', icon: <Search    size={17} />, featureKey: 'search_gym' },
       { to: '/profile',          label: 'Mon profil',         icon: <User      size={17} />, end: true },
     ]},
@@ -165,8 +167,9 @@ function mobileItems(role: string, disabledFeatures: Set<string> = new Set()): I
     { to: '/profile',          label: 'Profil',   icon: <User   size={20} />, end: true },
   ].filter(keep);
   if (role === 'CLIENT') return [
-    { to: '/subscriptions/my', label: 'Abonnement', icon: <CreditCard size={20} /> },
+    { to: '/subscriptions/my', label: 'Accueil', icon: <CreditCard size={20} /> },
     { to: '/client/classes',   label: 'Cours',      icon: <Calendar  size={20} />, featureKey: 'classes' },
+    { action: 'scan-qr',       label: 'Badger',     icon: <ScanLine  size={20} />, featureKey: 'client_qr' },
     { to: '/client/qr',        label: 'QR Code',    icon: <QrCode    size={20} />, featureKey: 'client_qr' },
     { action: 'search-gym',    label: 'Salle',      icon: <Search    size={20} />, featureKey: 'search_gym' },
     { to: '/profile',          label: 'Profil',     icon: <User      size={20} />, end: true },
@@ -504,6 +507,7 @@ export default function AppLayout() {
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: 'var(--bg)' }}>
       {activeModal === 'search-gym' && <SearchGymModal onClose={() => setActiveModal(null)} />}
+      {activeModal === 'scan-qr' && <QrScannerModal onClose={() => setActiveModal(null)} />}
       <MeshBackground />
 
       {/* ══ Sidebar — desktop ══ */}
@@ -781,7 +785,7 @@ export default function AppLayout() {
             <button
               key={item.action}
               onClick={() => setActiveModal(item.action!)}
-              className="flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all duration-150 text-white/30 hover:text-[#22d3ee]"
+              className="flex flex-col items-center gap-0.5 px-1.5 py-1.5 rounded-xl transition-all duration-150 text-white/30 hover:text-[#22d3ee]"
             >
               {item.icon}
               <span className="text-[9px] font-bold uppercase tracking-wide">{item.label}</span>
@@ -792,7 +796,7 @@ export default function AppLayout() {
               to={item.to!}
               end={item.end}
               className={({ isActive }) => [
-                'flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all duration-150',
+                'flex flex-col items-center gap-0.5 px-1.5 py-1.5 rounded-xl transition-all duration-150',
                 isActive ? 'text-[#22d3ee] bg-[rgba(34,211,238,0.08)]' : 'text-white/30 hover:text-white/60',
               ].join(' ')}
             >

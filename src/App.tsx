@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from './store/auth.store';
 import AppLayout from './layouts/AppLayout';
 
@@ -61,7 +61,14 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 /** Bloque les authentifiés (pages login/register) */
 function GuestRoute({ children }: { children: React.ReactNode }) {
   const { user, token } = useAuthStore();
-  if (token && user) return <Navigate to={homeFor(user.role)} replace />;
+  const [searchParams] = useSearchParams();
+  // Doit rediriger vers la même cible que LoginPage.handleSubmit (ex: revenir sur l'écran de
+  // badge après reconnexion depuis un QR code) — sinon course entre les deux redirections : le
+  // login() synchrone re-render GuestRoute avant que le navigate() explicite ne s'applique, et
+  // GuestRoute gagnait toujours en renvoyant vers la page d'accueil du rôle.
+  const returnTo = searchParams.get('returnTo');
+  const safeReturnTo = returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : null;
+  if (token && user) return <Navigate to={safeReturnTo ?? homeFor(user.role)} replace />;
   return <>{children}</>;
 }
 
