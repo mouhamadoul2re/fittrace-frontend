@@ -781,7 +781,30 @@ export default function AppLayout() {
         }}
       >
         {mobile.map((item, ii) =>
-          item.action ? (
+          item.action === 'scan-qr' ? (
+            // Action la plus fréquente pour un client : bouton surélevé et mis en avant, mais laissé
+            // dans le flux flex (comme les autres onglets) pour rester aligné à n'importe quelle largeur
+            // d'écran — un positionnement absolute centré sur le viewport se désynchronisait des
+            // onglets voisins (justify-around) dès que la largeur changeait.
+            <button
+              key={item.action}
+              onClick={() => setActiveModal(item.action!)}
+              className="flex flex-col items-center gap-1 flex-shrink-0"
+              style={{ marginTop: '-26px' }}
+            >
+              <div
+                className="w-14 h-14 rounded-full flex items-center justify-center"
+                style={{
+                  background: 'linear-gradient(135deg,#22d3ee,#0ea5e9)',
+                  boxShadow: '0 8px 20px rgba(34,211,238,0.5)',
+                  border: '4px solid #030407',
+                }}
+              >
+                <ScanLine size={24} style={{ color: '#030407' }} />
+              </div>
+              <span className="text-[9px] font-bold uppercase tracking-wide text-[#22d3ee]">{item.label}</span>
+            </button>
+          ) : item.action ? (
             <button
               key={item.action}
               onClick={() => setActiveModal(item.action!)}

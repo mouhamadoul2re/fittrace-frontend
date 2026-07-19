@@ -71,7 +71,9 @@ export default function QrScannerModal({ onClose }: Props) {
       if (!ctx) { rafRef.current = requestAnimationFrame(tick); return; }
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const result = jsQR(frame.data, frame.width, frame.height, { inversionAttempts: 'dontInvert' });
+      // 'attemptBoth' est nécessaire ici : le QR de la salle est généré en clair sur fond sombre
+      // (couleurs de la marque), pas en noir sur blanc — 'dontInvert' seul ne le détectait jamais.
+      const result = jsQR(frame.data, frame.width, frame.height, { inversionAttempts: 'attemptBoth' });
 
       if (result?.data) {
         const path = extractJoinPath(result.data);
