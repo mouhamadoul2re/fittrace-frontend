@@ -112,7 +112,7 @@ export default function VerifyOtpPage() {
       <MeshBackground />
 
       <div
-        className="w-full max-w-sm relative z-10 glass-card p-8"
+        className="w-full max-w-sm relative z-10 glass-card p-6 sm:p-8"
         style={{ boxShadow: '0 24px 80px rgba(0,0,0,0.6)' }}
       >
         {/* Brand */}
@@ -152,7 +152,7 @@ export default function VerifyOtpPage() {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* 6-digit boxes */}
-          <div className="flex gap-2.5 justify-between" onPaste={handlePaste}>
+          <div className="flex justify-center gap-1.5 sm:gap-2.5" onPaste={handlePaste}>
             {otp.map((val, i) => (
               <input
                 key={i}
@@ -163,10 +163,9 @@ export default function VerifyOtpPage() {
                 value={val}
                 onChange={(e) => handleChange(i, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(i, e)}
-                className="text-center text-2xl font-black rounded-2xl outline-none transition-all duration-150"
+                className="flex-1 min-w-0 aspect-[4/5] text-center text-lg sm:text-2xl font-black rounded-2xl outline-none transition-all duration-150"
                 style={{
-                  width: '48px',
-                  height: '60px',
+                  maxWidth: '48px',
                   background: val ? 'rgba(34,211,238,0.12)' : 'rgba(var(--ink-rgb),0.04)',
                   border: val
                     ? '2px solid rgba(34,211,238,0.6)'

@@ -142,7 +142,7 @@ export default function ForgotPasswordPage() {
       <MeshBackground />
 
       <div
-        className="w-full max-w-sm relative z-10 glass-card p-8"
+        className="w-full max-w-sm relative z-10 glass-card p-6 sm:p-8"
         style={{ boxShadow: '0 24px 80px rgba(0,0,0,0.6)' }}
       >
         {/* Brand */}
@@ -232,7 +232,7 @@ export default function ForgotPasswordPage() {
               {/* OTP boxes */}
               <div>
                 <p className="label mb-2">Code OTP</p>
-                <div className="flex gap-2 justify-between" onPaste={handleOtpPaste}>
+                <div className="flex justify-center gap-1.5 sm:gap-2" onPaste={handleOtpPaste}>
                   {otp.map((val, i) => (
                     <input
                       key={i}
@@ -243,10 +243,9 @@ export default function ForgotPasswordPage() {
                       value={val}
                       onChange={(e) => handleOtpChange(i, e.target.value)}
                       onKeyDown={(e) => handleOtpKeyDown(i, e)}
-                      className="text-center text-xl font-black rounded-xl outline-none transition-all duration-150"
+                      className="flex-1 min-w-0 aspect-[4/5] text-center text-lg sm:text-xl font-black rounded-xl outline-none transition-all duration-150"
                       style={{
-                        width: '44px',
-                        height: '52px',
+                        maxWidth: '44px',
                         background: val ? 'rgba(34,211,238,0.12)' : 'rgba(var(--ink-rgb),0.04)',
                         border: val ? '2px solid rgba(34,211,238,0.6)' : '2px solid rgba(var(--ink-rgb),0.08)',
                         color: 'var(--text)',
