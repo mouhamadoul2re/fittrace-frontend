@@ -9,6 +9,7 @@ import type { Client } from '../../types';
 import type { Subscription } from '../../types';
 import { LeaveRequestsSection } from './LeaveRequestsSection';
 import { PendingClaimsSection } from './PendingClaimsSection';
+import { PendingPaymentsSection } from './PendingPaymentsSection';
 
 // ── Toast ────────────────────────────────────────────────────────────────────
 function Toast({ msg, type, onDone }: { msg: string; type: 'success' | 'error'; onDone: () => void }) {
@@ -49,7 +50,14 @@ export default function RequestsPage() {
     enabled: !!tenantId,
   });
 
-  const totalPending = (leaveRequests?.length ?? 0) + (pendingClaims?.length ?? 0);
+  const { data: payments } = useQuery({
+    queryKey: ['payments', tenantId],
+    queryFn: () => api.get<{ status: string }[]>(`/payments/api/v1/payments/tenant/${tenantId}`).then(r => r.data),
+    enabled: !!tenantId,
+  });
+  const pendingPaymentsCount = (payments ?? []).filter(p => p.status === 'PENDING').length;
+
+  const totalPending = (leaveRequests?.length ?? 0) + (pendingClaims?.length ?? 0) + pendingPaymentsCount;
 
   return (
     <div className="space-y-5">
@@ -57,6 +65,7 @@ export default function RequestsPage() {
 
       <PageHeader title="Demandes" subtitle="Demandes de vos clients en attente de votre validation" />
 
+      <PendingPaymentsSection tenantId={tenantId} onToast={showToast} />
       <LeaveRequestsSection tenantId={tenantId} onToast={showToast} />
       <PendingClaimsSection tenantId={tenantId} onToast={showToast} />
 

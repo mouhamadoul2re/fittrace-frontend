@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { DollarSign, Filter, TrendingUp, Download, Check } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { DollarSign, Filter, TrendingUp, Download } from 'lucide-react';
 import { useAuthStore } from '../../store/auth.store';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
@@ -49,17 +49,11 @@ export default function PaymentHistoryPage() {
   const { user } = useAuthStore();
   const tenantId = user?.tenantId ?? '';
   const [period, setPeriod] = useState<Period>('month');
-  const queryClient = useQueryClient();
 
   const { data: payments, isLoading } = useQuery({
     queryKey: ['payments', tenantId],
     queryFn: () => api.get<Payment[]>(`/payments/api/v1/payments/tenant/${tenantId}`).then(r => r.data),
     enabled: !!tenantId,
-  });
-
-  const confirmMutation = useMutation({
-    mutationFn: (paymentId: string) => api.post(`/payments/api/v1/payments/${paymentId}/confirm-manual`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['payments', tenantId] }),
   });
 
   const filtered = useMemo(
@@ -164,7 +158,6 @@ export default function PaymentHistoryPage() {
                   <th className="text-left px-4 py-3 text-xs font-medium text-[var(--text-3)] uppercase tracking-wide hidden sm:table-cell">Méthode</th>
                   <th className="text-left px-4 py-3 text-xs font-medium text-[var(--text-3)] uppercase tracking-wide">Statut</th>
                   <th className="text-left px-4 py-3 text-xs font-medium text-[var(--text-3)] uppercase tracking-wide hidden md:table-cell">Date</th>
-                  <th className="text-left px-4 py-3 text-xs font-medium text-[var(--text-3)] uppercase tracking-wide" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
@@ -184,19 +177,6 @@ export default function PaymentHistoryPage() {
                     </td>
                     <td className="px-4 py-3 text-sm text-[var(--text-3)] hidden md:table-cell">
                       {new Date(p.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}
-                    </td>
-                    <td className="px-4 py-3">
-                      {p.status === 'PENDING' && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          icon={<Check size={13} />}
-                          loading={confirmMutation.isPending && confirmMutation.variables === p.id}
-                          onClick={() => confirmMutation.mutate(p.id)}
-                        >
-                          Marquer reçu
-                        </Button>
-                      )}
                     </td>
                   </tr>
                 ))}
