@@ -78,7 +78,7 @@ export default function NewGymModal({ onClose, onCreated }: { onClose: () => voi
       className="fixed inset-0 flex justify-center z-50 p-4 overflow-y-auto"
       style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(12px)' }}
     >
-      <div className="glass-card w-full scale-in flex gap-0 overflow-hidden my-auto" style={{ maxWidth: '860px', maxHeight: '90vh' }}>
+      <div className="glass-card dropdown-panel w-full scale-in flex gap-0 overflow-hidden my-auto" style={{ maxWidth: '860px', maxHeight: '90vh' }}>
         <div className="flex-1 overflow-y-auto p-6">
           <div className="flex items-center justify-between mb-6">
             <div>

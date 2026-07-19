@@ -43,7 +43,7 @@ export function Modal({ open, onClose, title, children, maxWidth = 'md' }: Modal
         <div
           onClick={e => e.stopPropagation()}
           className={[
-            'relative w-full glass-card scale-in p-0 overflow-hidden flex flex-col',
+            'relative w-full glass-card dropdown-panel scale-in p-0 overflow-hidden flex flex-col',
             widthMap[maxWidth],
           ].join(' ')}
           style={{

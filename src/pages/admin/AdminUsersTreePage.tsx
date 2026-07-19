@@ -34,7 +34,7 @@ function ConfirmDeleteModal({
       className="fixed inset-0 z-[200] flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(10px)' }}
     >
-      <div className="glass-card w-full max-w-sm p-6 scale-in">
+      <div className="glass-card dropdown-panel w-full max-w-sm p-6 scale-in">
         <div className="flex items-start gap-3 mb-4">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(248,113,113,0.1)' }}>
             <AlertTriangle size={18} style={{ color: '#f87171' }} />
@@ -91,7 +91,7 @@ function EditUserModal({
       className="fixed inset-0 z-[200] flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(10px)' }}
     >
-      <div className="glass-card w-full max-w-sm p-6 scale-in space-y-3">
+      <div className="glass-card dropdown-panel w-full max-w-sm p-6 scale-in space-y-3">
         <div className="flex items-start gap-3 mb-1">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(34,211,238,0.1)' }}>
             <Pencil size={16} style={{ color: '#22d3ee' }} />

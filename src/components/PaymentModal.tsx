@@ -106,7 +106,7 @@ export default function PaymentModal({
     >
       <div className="absolute inset-0" onClick={onClose} />
       <div
-        className="relative w-full sm:max-w-md glass-card overflow-hidden scale-in"
+        className="relative w-full sm:max-w-md glass-card dropdown-panel overflow-hidden scale-in"
         style={{
           borderRadius: '24px 24px 0 0',
           maxHeight: '92vh',

@@ -87,7 +87,7 @@ export default function SearchGymModal({ onClose }: Props) {
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
-        className="glass-card w-full scale-in flex flex-col"
+        className="glass-card dropdown-panel w-full scale-in flex flex-col"
         style={{ maxWidth: '520px', maxHeight: '80vh' }}
       >
         {/* Header */}

@@ -95,7 +95,7 @@ function AssignSubscriptionModal({
       <div className="min-h-full flex items-center justify-center p-4">
         <div
           onClick={e => e.stopPropagation()}
-          className="relative w-full max-w-lg glass-card p-0 overflow-hidden scale-in"
+          className="relative w-full max-w-lg glass-card dropdown-panel p-0 overflow-hidden scale-in"
           style={{ boxShadow: '0 24px 80px rgba(0,0,0,0.7)' }}
         >
         <div
@@ -320,7 +320,7 @@ function CorrectSubscriptionModal({
       <div className="min-h-full flex items-center justify-center p-4">
         <div
           onClick={e => e.stopPropagation()}
-          className="relative w-full max-w-lg glass-card p-0 overflow-hidden scale-in"
+          className="relative w-full max-w-lg glass-card dropdown-panel p-0 overflow-hidden scale-in"
           style={{ boxShadow: '0 24px 80px rgba(0,0,0,0.7)' }}
         >
           <div

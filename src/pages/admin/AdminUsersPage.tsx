@@ -38,7 +38,7 @@ function ConfirmModal({
       className="fixed inset-0 z-[200] flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(10px)' }}
     >
-      <div className="glass-card w-full max-w-sm p-6 scale-in">
+      <div className="glass-card dropdown-panel w-full max-w-sm p-6 scale-in">
         <div className="flex items-start gap-3 mb-4">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
             style={{ background: danger ? 'rgba(248,113,113,0.1)' : 'rgba(34,211,238,0.1)' }}>
@@ -90,7 +90,7 @@ function EditUserModal({
       className="fixed inset-0 flex items-center justify-center z-[200] p-4"
       style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(12px)' }}
     >
-      <div className="glass-card w-full max-w-md p-6 scale-in">
+      <div className="glass-card dropdown-panel w-full max-w-md p-6 scale-in">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="text-lg font-bold text-white">Modifier l'utilisateur</h2>

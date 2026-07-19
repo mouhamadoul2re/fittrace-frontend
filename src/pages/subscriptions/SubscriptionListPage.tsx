@@ -61,7 +61,7 @@ function RenewModal({
       onClick={onClose}
     >
       <div className="min-h-full flex items-center justify-center p-4">
-      <div onClick={e => e.stopPropagation()} className="relative glass-card w-full max-w-sm p-6 scale-in">
+      <div onClick={e => e.stopPropagation()} className="relative glass-card dropdown-panel w-full max-w-sm p-6 scale-in">
         <h3 className="text-base font-bold text-white mb-2">Renouveler l'abonnement</h3>
         <p className="text-sm text-white/50 mb-5">
           Renouveler <strong className="text-[var(--text)]">{sub.planName}</strong> pour{' '}
