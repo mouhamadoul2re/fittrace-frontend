@@ -52,6 +52,11 @@ interface TenantLite {
   platformBillingStatus?: 'UP_TO_DATE' | 'PENDING_VALIDATION' | 'LATE' | 'SUSPENDED';
 }
 
+interface PaymentLite {
+  id: string;
+  status: string;
+}
+
 interface NotifItem {
   id: string;
   icon: React.ReactNode;
@@ -353,6 +358,14 @@ export default function AppLayout() {
     staleTime: 60 * 1000,
   });
 
+  const { data: payments } = useQuery<PaymentLite[]>({
+    queryKey: ['payments', user?.tenantId],
+    queryFn: () => api.get<PaymentLite[]>(`/payments/api/v1/payments/tenant/${user?.tenantId}`).then(r => r.data),
+    enabled: isOwner && !!user?.tenantId,
+    staleTime: 60 * 1000,
+  });
+  const pendingPayments = (payments ?? []).filter(p => p.status === 'PENDING');
+
   const { data: expiringSoon } = useQuery<SubscriptionLite[]>({
     queryKey: ['expiring-soon', user?.tenantId],
     queryFn: () => api.get<SubscriptionLite[]>(`/subscriptions/api/v1/subscriptions/expiring-soon?days=5&tenantId=${user?.tenantId}`).then(r => r.data),
@@ -417,6 +430,13 @@ export default function AppLayout() {
         to: '/requests',
       });
     }
+    if (pendingPayments.length > 0) {
+      notifications.push({
+        id: 'pending-payments', icon: <Clock size={14} />, color: '#fb923c',
+        text: `${pendingPayments.length} paiement${pendingPayments.length > 1 ? 's' : ''} en attente de confirmation`,
+        to: '/requests',
+      });
+    }
     if (expiringSoon && expiringSoon.length > 0) {
       notifications.push({
         id: 'expiring', icon: <AlertTriangle size={14} />, color: '#fb923c',
@@ -457,7 +477,7 @@ export default function AppLayout() {
   }
 
   const disabledFeatures = new Set(tenant?.disabledFeatures ?? []);
-  const requestsBadge = (leaveRequests?.length ?? 0) + (pendingClaims?.length ?? 0);
+  const requestsBadge = (leaveRequests?.length ?? 0) + (pendingClaims?.length ?? 0) + pendingPayments.length;
   const groups = navGroups(user?.role ?? '', disabledFeatures).map(g => ({
     ...g,
     items: g.items.map(item => {

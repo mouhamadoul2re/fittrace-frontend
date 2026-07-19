@@ -37,6 +37,15 @@ export function PendingPaymentsSection({ tenantId, onToast }: { tenantId: string
     onError: () => onToast('Erreur lors de la confirmation', 'error'),
   });
 
+  const rejectMutation = useMutation({
+    mutationFn: (paymentId: string) => api.post(`/payments/api/v1/payments/${paymentId}/reject-manual`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['payments', tenantId] });
+      onToast('Paiement refusé', 'success');
+    },
+    onError: () => onToast('Erreur lors du refus', 'error'),
+  });
+
   if (!isLoading && pending.length === 0) return null;
 
   return (
@@ -81,15 +90,24 @@ export function PendingPaymentsSection({ tenantId, onToast }: { tenantId: string
                   </div>
                 </div>
               </div>
-              <Button
-                variant="primary"
-                size="sm"
-                loading={confirmMutation.isPending && confirmMutation.variables === p.id}
-                onClick={() => confirmMutation.mutate(p.id)}
-                className="flex-shrink-0"
-              >
-                Confirmer réception
-              </Button>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={rejectMutation.isPending && rejectMutation.variables === p.id}
+                  onClick={() => rejectMutation.mutate(p.id)}
+                >
+                  Refuser
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={confirmMutation.isPending && confirmMutation.variables === p.id}
+                  onClick={() => confirmMutation.mutate(p.id)}
+                >
+                  Confirmer réception
+                </Button>
+              </div>
             </div>
           ))}
         </div>
