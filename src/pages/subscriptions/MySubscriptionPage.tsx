@@ -6,7 +6,7 @@ import {
   Building2, MapPin, Clock3, QrCode,
   Dumbbell, RefreshCw, Zap, ArrowRight, ArrowUpCircle, ArrowDownCircle,
   XCircle, LogOut, Calendar, Activity, Settings2, Wallet, ChevronRight,
-  Flame, CalendarCheck, DollarSign, Receipt, PauseCircle, Ban,
+  Flame, CalendarCheck, DollarSign, Receipt, PauseCircle, Ban, User,
 } from 'lucide-react';
 import { useAuthStore } from '../../store/auth.store';
 import { Spinner } from '../../components/ui/Spinner';
@@ -44,11 +44,12 @@ function ActionError({ message }: { message: string }) {
 }
 
 /* ─── Plan card premium (thème sombre cohérent avec le reste de l'app) ────────────────────────────────────── */
-function PlanCard({ plan, accent, currentSub, pendingPlanId, onAction, onRequestPayment }: {
+function PlanCard({ plan, accent, currentSub, pendingPlanId, clientId, onAction, onRequestPayment }: {
   plan: SubscriptionPlan;
   accent: string;
   currentSub?: Subscription;
   pendingPlanId?: string;
+  clientId: string;
   onAction: (action: ConfirmAction) => void;
   onRequestPayment: (target: PaymentTarget) => void;
 }) {
@@ -142,7 +143,7 @@ function PlanCard({ plan, accent, currentSub, pendingPlanId, onAction, onRequest
         <div className="px-5 pb-5 pt-4">
           <button
             onClick={handleClick}
-            disabled={isThisPlanPending || blockedByOtherPending}
+            disabled={isThisPlanPending || blockedByOtherPending || !clientId}
             className="w-full py-3 text-sm font-bold rounded-2xl flex items-center justify-center gap-2 transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50"
             style={{ background: ctaColor, color: '#030407', border: 'none', boxShadow: `0 10px 24px -8px ${ctaColor}80` }}
             onMouseEnter={e => { if (!isThisPlanPending && !blockedByOtherPending) e.currentTarget.style.filter = 'brightness(1.08)'; }}
@@ -251,7 +252,7 @@ export default function MySubscriptionPage() {
   }
 
   /* Profil client — résout le vrai clientId (client-service ID ≠ auth user ID) */
-  const { data: clientProfile } = useQuery<Client>({
+  const { data: clientProfile, isError: clientProfileError, isFetched: clientProfileFetched } = useQuery<Client>({
     queryKey: ['my-client-profile', user?.id, tenantId],
     queryFn: () =>
       api.get<Client>(`/clients/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenantId}`)
@@ -261,6 +262,23 @@ export default function MySubscriptionPage() {
   });
 
   const clientId = clientProfile?.id ?? '';
+
+  /* Compte utilisateur rattaché à la salle (tenantId présent) mais sans fiche client correspondante —
+     arrive si la création de la fiche a échoué silencieusement lors du rattachement. Sans ça, les boutons
+     de paiement restaient cliquables avec un clientId vide et le backend renvoyait une erreur incompréhensible
+     ("clientId: ne doit pas être nul") au moment de payer plutôt qu'un message actionnable ici. */
+  const repairClientMutation = useMutation({
+    mutationFn: () =>
+      api.post('/clients/api/v1/clients', {
+        userId: user!.id,
+        tenantId,
+        firstName: user?.firstName ?? '',
+        lastName: user?.lastName ?? '',
+        phone: user?.phone,
+        email: user?.email,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['my-client-profile'] }),
+  });
 
   function invalidate() {
     qc.invalidateQueries({ queryKey: ['client-sub'] });
@@ -463,6 +481,40 @@ export default function MySubscriptionPage() {
           </p>
           <button onClick={() => setShowSearch(true)} className="btn-primary px-6 py-2.5 text-sm">
             Rejoindre une nouvelle salle
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── Rattaché à la salle mais sans fiche client (paiement impossible sinon) ── */
+  if (tenantId && !gymNotFound && clientProfileFetched && clientProfileError) {
+    return (
+      <div className="animate-in max-w-lg">
+        <h1 className="text-2xl font-bold mb-2" style={{ color: 'var(--text)' }}>Mon espace</h1>
+        <div className="glass-card rounded-[24px] p-8 text-center" style={{ borderColor: 'rgba(251,146,60,0.25)' }}>
+          <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
+            style={{ background: 'rgba(251,146,60,0.1)' }}>
+            <User size={28} style={{ color: '#fb923c' }} />
+          </div>
+          <h2 className="text-base font-bold mb-2" style={{ color: 'var(--text)' }}>
+            Profil client introuvable
+          </h2>
+          <p className="text-sm mb-5" style={{ color: 'var(--text-2)' }}>
+            Votre compte est rattaché à {gym?.name ?? 'cette salle'} mais votre fiche client n'a pas pu être
+            créée. C'est pour ça que la souscription ou le paiement échoue. Réessayez ci-dessous.
+          </p>
+          {repairClientMutation.isError && (
+            <p className="text-xs mb-4" style={{ color: '#f87171' }}>
+              La réparation a échoué. Contactez la salle ou le support si le problème persiste.
+            </p>
+          )}
+          <button
+            onClick={() => repairClientMutation.mutate()}
+            disabled={repairClientMutation.isPending}
+            className="btn-primary px-6 py-2.5 text-sm"
+          >
+            {repairClientMutation.isPending ? 'Réparation…' : 'Réparer mon profil'}
           </button>
         </div>
       </div>
@@ -980,6 +1032,7 @@ export default function MySubscriptionPage() {
                 accent={accent}
                 currentSub={sub}
                 pendingPlanId={pendingValidationSub?.planId}
+                clientId={clientId}
                 onAction={setConfirmAction}
                 onRequestPayment={setPaymentTarget}
               />
