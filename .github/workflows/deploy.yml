@@ -22,3 +22,8 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # wrangler-action ignores the locally installed devDependency version and installs its
+          # own pinned default (3.90) unless told otherwise — 3.x doesn't support an assets-only
+          # Worker (no "main" script, just wrangler.jsonc's assets.directory), hence the
+          # "Missing entry-point" failure on every run without this pin.
+          wranglerVersion: "4"
