@@ -227,7 +227,7 @@ function HistoryRow({ sub, accent, isLast }: { sub: Subscription; accent: string
 
 /* ─── Page principale ──────────────────────────────────────── */
 export default function MySubscriptionPage() {
-  const { user } = useAuthStore();
+  const { user, refreshSession } = useAuthStore();
   const qc = useQueryClient();
   const tenantId = user?.tenantId ?? '';
   const [showSearch, setShowSearch] = useState(false);
@@ -236,20 +236,6 @@ export default function MySubscriptionPage() {
   const [actionError, setActionError] = useState('');
   const [activeTab, setActiveTab] = useState<'overview' | 'plans' | 'history'>('overview');
   const [searchParams, setSearchParams] = useSearchParams();
-
-  // Guard: si pas de salle, afficher message
-  if (!tenantId) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20 space-y-4">
-        <Building2 size={48} className="text-white/40" />
-        <h2 className="text-xl font-bold text-white">Aucune salle active</h2>
-        <p className="text-white/60 text-center max-w-sm">Votre salle a été supprimée. Rejoignez une nouvelle salle pour continuer.</p>
-        <Link to="/search-gym" className="mt-6 px-6 py-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold transition-colors inline-block">
-          Rejoindre une salle
-        </Link>
-      </div>
-    );
-  }
 
   /* Profil client — résout le vrai clientId (client-service ID ≠ auth user ID) */
   const { data: clientProfile, isError: clientProfileError, isFetched: clientProfileFetched } = useQuery<Client>({
@@ -278,6 +264,14 @@ export default function MySubscriptionPage() {
         email: user?.email,
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['my-client-profile'] }),
+  });
+
+  const cancelJoinMutation = useMutation({
+    mutationFn: () => api.patch(`/clients/api/v1/clients/${clientProfile!.id}/join/cancel?tenantId=${tenantId}`),
+    onSuccess: async () => {
+      qc.invalidateQueries({ queryKey: ['my-client-profile'] });
+      await refreshSession();
+    },
   });
 
   function invalidate() {
@@ -523,6 +517,39 @@ export default function MySubscriptionPage() {
             className="btn-primary px-6 py-2.5 text-sm"
           >
             {repairClientMutation.isPending ? 'Réparation…' : 'Réparer mon profil'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── Adhésion en attente de validation par le propriétaire ── */
+  if (tenantId && !gymNotFound && clientProfileFetched && clientProfile?.status === 'JOIN_REQUESTED') {
+    return (
+      <div className="animate-in max-w-lg">
+        <h1 className="text-2xl font-bold mb-2" style={{ color: 'var(--text)' }}>Mon espace</h1>
+        <div className="glass-card rounded-[24px] p-8 text-center" style={{ borderColor: 'rgba(251,146,60,0.25)' }}>
+          <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
+            style={{ background: 'rgba(251,146,60,0.1)' }}>
+            <Clock3 size={28} style={{ color: '#fb923c' }} />
+          </div>
+          <h2 className="text-base font-bold mb-2" style={{ color: 'var(--text)' }}>
+            Demande d'adhésion envoyée
+          </h2>
+          <p className="text-sm mb-5" style={{ color: 'var(--text-2)' }}>
+            En attente de validation par {gym?.name ?? 'la salle'}. Vous serez averti dès qu'elle sera traitée.
+          </p>
+          {cancelJoinMutation.isError && (
+            <p className="text-xs mb-4" style={{ color: '#f87171' }}>
+              L'annulation a échoué. Réessayez ou contactez le support.
+            </p>
+          )}
+          <button
+            onClick={() => cancelJoinMutation.mutate()}
+            disabled={cancelJoinMutation.isPending}
+            className="btn-secondary px-6 py-2.5 text-sm"
+          >
+            {cancelJoinMutation.isPending ? 'Annulation…' : 'Annuler ma demande'}
           </button>
         </div>
       </div>

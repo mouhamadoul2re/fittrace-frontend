@@ -36,7 +36,7 @@ export interface Client {
   phone: string;
   email?: string;
   photoUrl?: string;
-  status: 'ACTIVE' | 'SUSPENDED' | 'LEAVE_REQUESTED' | 'DELETED';
+  status: 'ACTIVE' | 'SUSPENDED' | 'JOIN_REQUESTED' | 'LEAVE_REQUESTED' | 'DELETED';
   referralCode?: string;
   createdAt: string;
 }

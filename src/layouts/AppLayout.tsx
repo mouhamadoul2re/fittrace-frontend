@@ -5,14 +5,13 @@ import {
   LayoutDashboard, Users, CreditCard, QrCode, DollarSign,
   User, Building2, BarChart3, LogOut, Dumbbell, Bell,
   Wallet, ChevronDown, PanelLeftClose, PanelLeftOpen,
-  Sun, Moon, Search, Calendar, Clock, AlertTriangle, BellOff, Scale, Inbox, ScanLine,
+  Sun, Moon, Search, Calendar, Clock, AlertTriangle, BellOff, Scale, Inbox, UserPlus,
 } from 'lucide-react';
 import { useThemeStore } from '../store/theme.store';
 import { useAuthStore } from '../store/auth.store';
 import { Avatar } from '../components/ui/Avatar';
 import MeshBackground from '../components/MeshBackground';
 import SearchGymModal from '../components/SearchGymModal';
-import QrScannerModal from '../components/QrScannerModal';
 import api from '../lib/api';
 import { resolveLogoUrl } from '../lib/media';
 
@@ -127,8 +126,7 @@ function navGroups(role: string, disabledFeatures: Set<string> = new Set()): Gro
       { to: '/client/classes',   label: 'Cours collectifs',  icon: <Calendar   size={17} />, featureKey: 'classes' },
       { to: '/client/progress',  label: 'Ma progression',    icon: <Scale      size={17} />, featureKey: 'progress' },
       { to: '/client/payments',  label: 'Mes paiements',     icon: <Wallet     size={17} />, featureKey: 'payments' },
-      { to: '/client/qr',        label: 'Mon QR Code',       icon: <QrCode     size={17} />, featureKey: 'client_qr' },
-      { action: 'scan-qr',       label: 'Scanner pour badger', icon: <ScanLine  size={17} />, featureKey: 'client_qr' },
+      { to: '/client/qr',        label: 'Mon badge',         icon: <QrCode     size={17} />, featureKey: 'client_qr' },
       { action: 'search-gym',    label: 'Rejoindre une salle', icon: <Search    size={17} />, featureKey: 'search_gym' },
       { to: '/profile',          label: 'Mon profil',         icon: <User      size={17} />, end: true },
     ]},
@@ -169,8 +167,7 @@ function mobileItems(role: string, disabledFeatures: Set<string> = new Set()): I
   if (role === 'CLIENT') return [
     { to: '/subscriptions/my', label: 'Accueil', icon: <CreditCard size={20} /> },
     { to: '/client/classes',   label: 'Cours',      icon: <Calendar  size={20} />, featureKey: 'classes' },
-    { action: 'scan-qr',       label: 'Badger',     icon: <ScanLine  size={20} />, featureKey: 'client_qr' },
-    { to: '/client/qr',        label: 'QR Code',    icon: <QrCode    size={20} />, featureKey: 'client_qr' },
+    { to: '/client/qr',        label: 'Badge',      icon: <QrCode    size={20} />, featureKey: 'client_qr' },
     { action: 'search-gym',    label: 'Salle',      icon: <Search    size={20} />, featureKey: 'search_gym' },
     { to: '/profile',          label: 'Profil',     icon: <User      size={20} />, end: true },
   ].filter(keep);
@@ -188,7 +185,7 @@ function pageTitle(path: string) {
   if (path.startsWith('/subscriptions')) return 'Abonnements';
   if (path.startsWith('/checkin'))       return 'Contrôle accès';
   if (path.startsWith('/payments'))      return 'Paiements';
-  if (path === '/client/qr')             return 'Mon QR Code';
+  if (path === '/client/qr')             return 'Mon badge';
   if (path === '/client/payments')       return 'Mes paiements';
   if (path === '/client/classes')        return 'Cours collectifs';
   if (path === '/client/progress')       return 'Ma progression';
@@ -362,6 +359,13 @@ export default function AppLayout() {
     staleTime: 60 * 1000,
   });
 
+  const { data: joinRequests } = useQuery<ClientLite[]>({
+    queryKey: ['join-requests', user?.tenantId],
+    queryFn: () => api.get<ClientLite[]>(`/clients/api/v1/tenants/${user?.tenantId}/clients?status=JOIN_REQUESTED`).then(r => r.data),
+    enabled: isOwner && !!user?.tenantId,
+    staleTime: 60 * 1000,
+  });
+
   const { data: leaveRequests } = useQuery<ClientLite[]>({
     queryKey: ['leave-requests', user?.tenantId],
     queryFn: () => api.get<ClientLite[]>(`/clients/api/v1/tenants/${user?.tenantId}/clients?status=LEAVE_REQUESTED`).then(r => r.data),
@@ -434,6 +438,13 @@ export default function AppLayout() {
         to: '/requests',
       });
     }
+    if (joinRequests && joinRequests.length > 0) {
+      notifications.push({
+        id: 'join-requests', icon: <UserPlus size={14} />, color: '#22d3ee',
+        text: `${joinRequests.length} demande${joinRequests.length > 1 ? 's' : ''} d'adhésion en attente`,
+        to: '/requests',
+      });
+    }
     if (leaveRequests && leaveRequests.length > 0) {
       notifications.push({
         id: 'leave-requests', icon: <LogOut size={14} />, color: '#a78bfa',
@@ -488,7 +499,7 @@ export default function AppLayout() {
   }
 
   const disabledFeatures = new Set(tenant?.disabledFeatures ?? []);
-  const requestsBadge = (leaveRequests?.length ?? 0) + (pendingClaims?.length ?? 0) + pendingPayments.length;
+  const requestsBadge = (joinRequests?.length ?? 0) + (leaveRequests?.length ?? 0) + (pendingClaims?.length ?? 0) + pendingPayments.length;
   const groups = navGroups(user?.role ?? '', disabledFeatures).map(g => ({
     ...g,
     items: g.items.map(item => {
@@ -515,7 +526,6 @@ export default function AppLayout() {
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: 'var(--bg)' }}>
       {activeModal === 'search-gym' && <SearchGymModal onClose={() => setActiveModal(null)} />}
-      {activeModal === 'scan-qr' && <QrScannerModal onClose={() => setActiveModal(null)} />}
       <MeshBackground />
 
       {/* ══ Sidebar — desktop ══ */}
@@ -789,30 +799,7 @@ export default function AppLayout() {
         }}
       >
         {mobile.map((item, ii) =>
-          item.action === 'scan-qr' ? (
-            // Action la plus fréquente pour un client : bouton surélevé et mis en avant, mais laissé
-            // dans le flux flex (comme les autres onglets) pour rester aligné à n'importe quelle largeur
-            // d'écran — un positionnement absolute centré sur le viewport se désynchronisait des
-            // onglets voisins (justify-around) dès que la largeur changeait.
-            <button
-              key={item.action}
-              onClick={() => setActiveModal(item.action!)}
-              className="flex flex-col items-center gap-1 flex-shrink-0"
-              style={{ marginTop: '-26px' }}
-            >
-              <div
-                className="w-14 h-14 rounded-full flex items-center justify-center"
-                style={{
-                  background: 'linear-gradient(135deg,#22d3ee,#0ea5e9)',
-                  boxShadow: '0 8px 20px rgba(34,211,238,0.5)',
-                  border: '4px solid #030407',
-                }}
-              >
-                <ScanLine size={24} style={{ color: '#030407' }} />
-              </div>
-              <span className="text-[9px] font-bold uppercase tracking-wide text-[#22d3ee]">{item.label}</span>
-            </button>
-          ) : item.action ? (
+          item.action ? (
             <button
               key={item.action}
               onClick={() => setActiveModal(item.action!)}

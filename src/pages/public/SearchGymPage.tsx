@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Search, Building2, MapPin, Clock3, Dumbbell, CheckCircle2, CreditCard } from 'lucide-react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../../store/auth.store';
 import MeshBackground from '../../components/MeshBackground';
 import api from '../../lib/api';
@@ -18,8 +18,9 @@ interface GymInfo {
 }
 
 export default function SearchGymPage() {
-  const { user } = useAuthStore();
+  const { user, refreshSession } = useAuthStore();
   const navigate  = useNavigate();
+  const qc = useQueryClient();
 
   const [query, setQuery]   = useState('');
   const [gym, setGym]       = useState<GymInfo | null>(null);
@@ -43,12 +44,26 @@ export default function SearchGymPage() {
   }
 
   const joinMutation = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       if (!user) return Promise.reject('Non connecté');
-      // Lier l'utilisateur au tenant
-      return api.patch(`/auth/api/v1/auth/users/${user.id}/tenant`, { tenantId: gym!.id });
+      // Lier l'utilisateur au tenant, puis créer la fiche client (sans ça, aucune adhésion à valider).
+      await api.patch(`/auth/api/v1/auth/users/${user.id}/tenant`, { tenantId: gym!.id });
+      await api.post('/clients/api/v1/clients', {
+        userId: user.id,
+        tenantId: gym!.id,
+        firstName: user.firstName ?? '',
+        lastName: user.lastName ?? '',
+        phone: user.phone,
+        email: user.email,
+      });
     },
-    onSuccess: () => setJoined(true),
+    onSuccess: async () => {
+      setJoined(true);
+      await refreshSession();
+      qc.invalidateQueries({ queryKey: ['client-sub'] });
+      qc.invalidateQueries({ queryKey: ['tenant'] });
+      qc.invalidateQueries({ queryKey: ['my-client-profile'] });
+    },
     onError:   (err: any) => setJoinError(err.response?.data?.message ?? 'Erreur lors du rattachement.'),
   });
 
@@ -246,14 +261,14 @@ export default function SearchGymPage() {
         {/* Success */}
         {joined && (
           <div className="p-6 rounded-2xl text-center scale-in"
-            style={{ background: 'rgba(74,222,128,0.08)', border: '1px solid rgba(74,222,128,0.2)' }}>
-            <CheckCircle2 size={36} className="mx-auto mb-3" style={{ color: '#4ade80' }} />
-            <p className="font-bold text-white mb-1">Vous avez rejoint {gym?.name}</p>
+            style={{ background: 'rgba(251,146,60,0.08)', border: '1px solid rgba(251,146,60,0.2)' }}>
+            <Clock3 size={36} className="mx-auto mb-3" style={{ color: '#fb923c' }} />
+            <p className="font-bold text-white mb-1">Demande envoyée à {gym?.name}</p>
             <p className="text-xs mb-4" style={{ color: 'rgba(var(--ink-rgb),0.45)' }}>
-              Consultez vos plans et abonnements disponibles.
+              Votre adhésion est en attente de validation par la salle.
             </p>
             <button onClick={() => navigate('/subscriptions/my')} className="btn-primary px-6 py-2.5 text-sm">
-              Voir mon abonnement
+              Voir mon statut
             </button>
           </div>
         )}

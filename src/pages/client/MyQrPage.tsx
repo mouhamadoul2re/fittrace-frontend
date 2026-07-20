@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { QrCode, User, Dumbbell, Fingerprint, CheckCircle2, XCircle, History, UserCog } from 'lucide-react';
+import { QrCode, User, Dumbbell, Fingerprint, CheckCircle2, XCircle, History, UserCog, ScanLine } from 'lucide-react';
 import { useAuthStore } from '../../store/auth.store';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
 import { Spinner } from '../../components/ui/Spinner';
+import QrScannerModal from '../../components/QrScannerModal';
 import api from '../../lib/api';
 import type { Client, Tenant, CheckInResponse } from '../../types';
 
@@ -18,6 +19,7 @@ export default function MyQrPage() {
   const qc = useQueryClient();
   const [checkinResult, setCheckinResult] = useState<CheckinResult | null>(null);
   const [checkinError, setCheckinError] = useState('');
+  const [showScanner, setShowScanner] = useState(false);
 
   const { data: clientProfile, isLoading } = useQuery<Client>({
     queryKey: ['my-client-profile', user?.id, tenantId],
@@ -74,7 +76,7 @@ export default function MyQrPage() {
   if (!tenantId) {
     return (
       <div className="animate-in max-w-lg">
-        <PageHeader title="Mon QR Code" subtitle="Présentez ce code à l'entrée de la salle" />
+        <PageHeader title="Mon badge" subtitle="Présentez ce code ou scannez celui de la salle pour entrer" />
         <Card className="p-8 text-center">
           <QrCode size={40} className="mx-auto mb-3" style={{ color: 'rgba(var(--ink-rgb),0.2)' }} />
           <p className="text-sm font-bold mb-1" style={{ color: 'var(--text)' }}>Aucune salle rattachée</p>
@@ -88,7 +90,30 @@ export default function MyQrPage() {
 
   return (
     <div className="animate-in max-w-lg">
-      <PageHeader title="Mon QR Code" subtitle="Présentez ce code à l'entrée de la salle" />
+      {showScanner && <QrScannerModal onClose={() => setShowScanner(false)} />}
+
+      <PageHeader title="Mon badge" subtitle="Présentez ce code ou scannez celui de la salle pour entrer" />
+
+      {/* Bascule code / scanner — même logique que WeChat Pay ou les cartes de transport :
+          un seul point d'entrée pour "montrer mon badge" ou "scanner celui de la salle". */}
+      <div
+        className="flex rounded-full p-1 mb-4"
+        style={{ background: 'rgba(var(--ink-rgb),0.05)', border: '1px solid rgba(var(--ink-rgb),0.07)' }}
+      >
+        <button
+          className="flex-1 flex items-center justify-center gap-1.5 h-9 rounded-full text-xs font-bold transition-all duration-150"
+          style={{ background: 'rgba(34,211,238,0.15)', color: '#22d3ee', border: '1px solid rgba(34,211,238,0.25)' }}
+        >
+          <QrCode size={13} /> Mon code
+        </button>
+        <button
+          onClick={() => setShowScanner(true)}
+          className="flex-1 flex items-center justify-center gap-1.5 h-9 rounded-full text-xs font-bold transition-all duration-150"
+          style={{ color: 'rgba(var(--ink-rgb),0.4)' }}
+        >
+          <ScanLine size={13} /> Scanner
+        </button>
+      </div>
 
       {/* Résultat du badge */}
       {checkinResult && (
