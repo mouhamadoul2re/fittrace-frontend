@@ -17,6 +17,8 @@ interface PaymentModalProps {
   /** Abonnement existant concerné si ce paiement règle un renouvellement/upgrade (sinon nouvelle souscription). */
   existingSubscriptionId?: string;
   changeType?: 'RENEW' | 'UPGRADE';
+  /** Plan à la séance : nombre de séances achetées (priceFcfa reçu = déjà le total = prix unitaire × quantité). */
+  sessionsQuantity?: number;
 }
 
 type Step = 'provider' | 'payment' | 'done' | 'error';
@@ -48,7 +50,7 @@ const PROVIDERS: { id: PaymentProvider; label: string; description: string; colo
 
 export default function PaymentModal({
   open, onClose, planId, planName, priceFcfa, tenantId, clientId, onSuccess,
-  existingSubscriptionId, changeType,
+  existingSubscriptionId, changeType, sessionsQuantity,
 }: PaymentModalProps) {
   const [step, setStep] = useState<Step>('provider');
   const [provider, setProvider] = useState<PaymentProvider | null>(null);
@@ -84,6 +86,7 @@ export default function PaymentModal({
         amountFcfa: payAmount,
         provider,
         ...(existingSubscriptionId && changeType ? { existingSubscriptionId, changeType } : {}),
+        ...(sessionsQuantity ? { sessionsQuantity } : {}),
       }).then(r => r.data),
     onSuccess: (data) => {
       setPayment(data);

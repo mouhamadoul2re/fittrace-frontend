@@ -24,7 +24,7 @@ type ConfirmAction =
   | { type: 'downgrade'; plan: SubscriptionPlan };
 
 /** Plan ciblé par un paiement (souscription, renouvellement ou upgrade) — porté par PaymentModal au niveau page. */
-type PaymentTarget = { plan: SubscriptionPlan; kind: 'subscribe' | 'renew' | 'upgrade' };
+type PaymentTarget = { plan: SubscriptionPlan; kind: 'subscribe' | 'renew' | 'upgrade'; quantity?: number };
 
 function confirmTitle(action: ConfirmAction | null): string | undefined {
   if (!action) return undefined;
@@ -57,15 +57,27 @@ function PlanCard({ plan, accent, currentSub, pendingPlanId, clientId, onAction,
   const currentPrice = currentSub?.planPriceFcfa ?? 0;
   const isThisPlanPending = pendingPlanId === plan.id;
   const blockedByOtherPending = !!pendingPlanId && !isThisPlanPending;
+  const perSession = plan.pricingMode === 'PER_SESSION';
 
+  // Quantité de séances choisie (plans à la séance uniquement).
+  const [qty, setQty] = useState(1);
+  const total = perSession ? plan.priceFcfa * qty : plan.priceFcfa;
+
+  // Un plan à la séance est toujours un achat "à la carte" (jamais renouvellement/upgrade/downgrade,
+  // dont la logique repose sur une comparaison de prix qui n'a pas de sens pour un prix unitaire).
   let kind: 'subscribe' | 'renew' | 'upgrade' | 'downgrade' = 'subscribe';
-  if (currentSub) {
+  if (currentSub && !perSession) {
     kind = isCurrentPlan ? 'renew' : plan.priceFcfa < currentPrice ? 'downgrade' : 'upgrade';
   }
 
   const ctaColor = kind === 'upgrade' ? '#4ade80' : kind === 'downgrade' ? '#fb923c' : accent;
   const ctaConfig = {
-    subscribe: { label: `Souscrire · ${plan.priceFcfa.toLocaleString('fr-FR')} FCFA`, icon: <Zap size={14} /> },
+    subscribe: {
+      label: perSession
+        ? `Acheter · ${total.toLocaleString('fr-FR')} FCFA`
+        : `Souscrire · ${plan.priceFcfa.toLocaleString('fr-FR')} FCFA`,
+      icon: <Zap size={14} />,
+    },
     renew: { label: `Renouveler · ${plan.priceFcfa.toLocaleString('fr-FR')} FCFA`, icon: <RefreshCw size={14} /> },
     upgrade: { label: 'Passer à ce plan', icon: <ArrowUpCircle size={14} /> },
     downgrade: { label: 'Passer à ce plan', icon: <ArrowDownCircle size={14} /> },
@@ -73,7 +85,7 @@ function PlanCard({ plan, accent, currentSub, pendingPlanId, clientId, onAction,
 
   function handleClick() {
     if (kind === 'downgrade') onAction({ type: kind, plan });
-    else onRequestPayment({ plan, kind });
+    else onRequestPayment({ plan, kind: kind as 'subscribe' | 'renew' | 'upgrade', quantity: perSession ? qty : undefined });
   }
 
   return (
@@ -102,17 +114,26 @@ function PlanCard({ plan, accent, currentSub, pendingPlanId, clientId, onAction,
             <p className="text-2xl font-black leading-none" style={{ color: accent }}>
               {plan.priceFcfa.toLocaleString('fr-FR')}
             </p>
-            <p className="text-[10px] font-bold uppercase tracking-widest mt-0.5" style={{ color: 'var(--text-3)' }}>FCFA</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest mt-0.5" style={{ color: 'var(--text-3)' }}>
+              FCFA{perSession ? ' / séance' : ''}
+            </p>
           </div>
         </div>
 
         <div className="px-5 pt-4 flex-1">
           <div className="flex flex-wrap gap-2">
-            <span className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full"
-              style={{ background: `${accent}1f`, color: accent }}>
-              <Clock size={10} /> {plan.durationDays} jours
-            </span>
-            {plan.maxSessions && (
+            {perSession ? (
+              <span className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full"
+                style={{ background: `${accent}1f`, color: accent }}>
+                <QrCode size={10} /> À la séance
+              </span>
+            ) : (
+              <span className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full"
+                style={{ background: `${accent}1f`, color: accent }}>
+                <Clock size={10} /> {plan.durationDays} jours
+              </span>
+            )}
+            {!perSession && plan.maxSessions && (
               <span className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full"
                 style={{ background: 'rgba(var(--ink-rgb),0.06)', color: 'var(--text-2)' }}>
                 <QrCode size={10} /> {plan.maxSessions} séances
@@ -138,6 +159,40 @@ function PlanCard({ plan, accent, currentSub, pendingPlanId, clientId, onAction,
             </div>
           )}
         </div>
+
+        {/* Sélecteur de quantité (plans à la séance) */}
+        {perSession && (
+          <div className="px-5 pt-4">
+            <div className="flex items-center justify-between rounded-2xl px-3 py-2.5"
+              style={{ background: 'rgba(var(--ink-rgb),0.04)', border: '1px solid rgba(var(--ink-rgb),0.08)' }}>
+              <span className="text-xs font-bold" style={{ color: 'var(--text-2)' }}>Nombre de séances</span>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setQty(q => Math.max(1, q - 1))}
+                  disabled={qty <= 1}
+                  className="w-7 h-7 rounded-lg flex items-center justify-center text-base font-black disabled:opacity-30 transition-all"
+                  style={{ background: 'rgba(var(--ink-rgb),0.06)', color: 'var(--text)' }}
+                >−</button>
+                <span className="text-sm font-black w-7 text-center" style={{ color: 'var(--text)' }}>{qty}</span>
+                <button
+                  type="button"
+                  onClick={() => setQty(q => Math.min(365, q + 1))}
+                  className="w-7 h-7 rounded-lg flex items-center justify-center text-base font-black transition-all"
+                  style={{ background: `${accent}22`, color: accent }}
+                >+</button>
+              </div>
+            </div>
+            <div className="flex items-center justify-between mt-2 px-1">
+              <span className="text-[11px]" style={{ color: 'var(--text-3)' }}>
+                {plan.priceFcfa.toLocaleString('fr-FR')} × {qty}
+              </span>
+              <span className="text-sm font-black" style={{ color: accent }}>
+                {total.toLocaleString('fr-FR')} FCFA
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* CTA unique */}
         <div className="px-5 pb-5 pt-4">
@@ -1114,7 +1169,8 @@ export default function MySubscriptionPage() {
           onClose={() => setPaymentTarget(null)}
           planId={paymentTarget.plan.id}
           planName={paymentTarget.plan.name}
-          priceFcfa={paymentTarget.plan.priceFcfa}
+          priceFcfa={paymentTarget.quantity ? paymentTarget.plan.priceFcfa * paymentTarget.quantity : paymentTarget.plan.priceFcfa}
+          sessionsQuantity={paymentTarget.quantity}
           tenantId={tenantId}
           clientId={clientId}
           onSuccess={() => { setPaymentTarget(null); invalidate(); }}

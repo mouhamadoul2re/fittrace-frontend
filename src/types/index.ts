@@ -66,14 +66,18 @@ export type SubscriptionStatus =
   | 'SUSPENDED'
   | 'CANCELLED';
 
+export type PricingMode = 'FIXED' | 'PER_SESSION';
+
 export interface SubscriptionPlan {
   id: string;
   tenantId: string;
   name: string;
   description?: string;
   durationDays: number;
+  /** Pour un plan PER_SESSION : prix d'UNE séance (total facturé = priceFcfa × quantité choisie). */
   priceFcfa: number;
   maxSessions?: number;
+  pricingMode?: PricingMode;
   accessHours?: string;
   benefits?: string[];
   active: boolean;

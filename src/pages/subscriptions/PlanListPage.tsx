@@ -11,7 +11,7 @@ import { Input } from '../../components/ui/Input';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Spinner } from '../../components/ui/Spinner';
 import api from '../../lib/api';
-import type { SubscriptionPlan } from '../../types';
+import type { SubscriptionPlan, PricingMode } from '../../types';
 
 interface PlanFormState {
   name: string;
@@ -19,13 +19,14 @@ interface PlanFormState {
   durationDays: string;
   priceFcfa: string;
   maxSessions: string;
+  pricingMode: PricingMode;
   accessHours: string;
   benefits: string;
 }
 
 const defaultForm: PlanFormState = {
   name: '', description: '', durationDays: '30', priceFcfa: '',
-  maxSessions: '', accessHours: '', benefits: '',
+  maxSessions: '', pricingMode: 'FIXED', accessHours: '', benefits: '',
 };
 
 export default function PlanListPage() {
@@ -96,6 +97,7 @@ export default function PlanListPage() {
       durationDays: String(plan.durationDays),
       priceFcfa: String(plan.priceFcfa),
       maxSessions: plan.maxSessions ? String(plan.maxSessions) : '',
+      pricingMode: plan.pricingMode ?? 'FIXED',
       accessHours: plan.accessHours ?? '',
       benefits: plan.benefits?.join(', ') ?? '',
     });
@@ -111,12 +113,15 @@ export default function PlanListPage() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.name || !form.priceFcfa) { setFormError('Nom et prix obligatoires.'); return; }
+    const perSession = form.pricingMode === 'PER_SESSION';
     const data: Partial<SubscriptionPlan> = {
       name: form.name,
       description: form.description || undefined,
-      durationDays: parseInt(form.durationDays) || 30,
+      // Plan à la séance : pas de durée fixe ni de quota (la quantité est choisie par le client).
+      durationDays: perSession ? 0 : (parseInt(form.durationDays) || 30),
       priceFcfa: parseInt(form.priceFcfa) || 0,
-      maxSessions: form.maxSessions ? parseInt(form.maxSessions) : undefined,
+      maxSessions: perSession ? undefined : (form.maxSessions ? parseInt(form.maxSessions) : undefined),
+      pricingMode: form.pricingMode,
       accessHours: form.accessHours || undefined,
       benefits: form.benefits ? form.benefits.split(',').map(b => b.trim()).filter(Boolean) : undefined,
       active: true,
@@ -179,21 +184,32 @@ export default function PlanListPage() {
                 )}
                 <p className="text-2xl font-bold text-[var(--text)] mt-2">
                   {plan.priceFcfa.toLocaleString('fr-FR')}
-                  <span className="text-sm font-normal text-[var(--text-2)] ml-1">FCFA</span>
+                  <span className="text-sm font-normal text-[var(--text-2)] ml-1">
+                    FCFA{plan.pricingMode === 'PER_SESSION' ? ' / séance' : ''}
+                  </span>
                 </p>
               </div>
 
               {/* Details */}
               <div className="space-y-1.5">
-                <div className="flex items-center gap-2 text-xs text-[var(--text-2)]">
-                  <Clock size={12} />
-                  {plan.durationDays === 0 ? 'Illimité' : `${plan.durationDays} jours`}
-                </div>
-                {plan.maxSessions && (
+                {plan.pricingMode === 'PER_SESSION' ? (
                   <div className="flex items-center gap-2 text-xs text-[var(--text-2)]">
                     <Users size={12} />
-                    {plan.maxSessions} sessions max
+                    À la séance — quantité choisie par le client
                   </div>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-2 text-xs text-[var(--text-2)]">
+                      <Clock size={12} />
+                      {plan.durationDays === 0 ? 'Illimité' : `${plan.durationDays} jours`}
+                    </div>
+                    {plan.maxSessions && (
+                      <div className="flex items-center gap-2 text-xs text-[var(--text-2)]">
+                        <Users size={12} />
+                        {plan.maxSessions} sessions max
+                      </div>
+                    )}
+                  </>
                 )}
                 {plan.accessHours && (
                   <div className="flex items-center gap-2 text-xs text-[var(--text-2)]">
@@ -265,14 +281,51 @@ export default function PlanListPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input label="Nom du plan *" placeholder="Abonnement mensuel" value={form.name} onChange={setField('name')} />
           <Input label="Description" placeholder="Accès illimité à la salle..." value={form.description} onChange={setField('description')} />
-          <div className="grid grid-cols-2 gap-3">
-            <Input label="Prix (FCFA) *" type="number" placeholder="15000" value={form.priceFcfa} onChange={setField('priceFcfa')} />
-            <Input label="Durée (jours)" type="number" placeholder="30" value={form.durationDays} onChange={setField('durationDays')} hint="0 = illimité" />
+
+          {/* Mode de tarification */}
+          <div>
+            <p className="label mb-2">Mode de tarification</p>
+            <div className="grid grid-cols-2 gap-2">
+              {([
+                { value: 'FIXED' as PricingMode, label: 'Prix fixe', hint: 'Mensuel, forfait…' },
+                { value: 'PER_SESSION' as PricingMode, label: 'À la séance', hint: 'Le client choisit la quantité' },
+              ]).map(m => (
+                <button
+                  key={m.value}
+                  type="button"
+                  onClick={() => setForm(f => ({ ...f, pricingMode: m.value }))}
+                  className="rounded-xl py-2.5 px-3 text-left transition-all duration-150"
+                  style={{
+                    background: form.pricingMode === m.value ? 'rgba(34,211,238,0.12)' : 'rgba(var(--ink-rgb),0.04)',
+                    border: form.pricingMode === m.value ? '2px solid rgba(34,211,238,0.6)' : '2px solid rgba(var(--ink-rgb),0.08)',
+                  }}
+                >
+                  <span className="block text-sm font-bold" style={{ color: form.pricingMode === m.value ? '#22d3ee' : 'var(--text)' }}>{m.label}</span>
+                  <span className="block text-[10px] mt-0.5" style={{ color: 'rgba(var(--ink-rgb),0.4)' }}>{m.hint}</span>
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Input label="Sessions max" type="number" placeholder="Illimité" value={form.maxSessions} onChange={setField('maxSessions')} />
-            <Input label="Heures d'accès" placeholder="06h-22h" value={form.accessHours} onChange={setField('accessHours')} />
-          </div>
+
+          {form.pricingMode === 'PER_SESSION' ? (
+            <Input
+              label="Prix par séance (FCFA) *"
+              type="number"
+              placeholder="2000"
+              value={form.priceFcfa}
+              onChange={setField('priceFcfa')}
+              hint="Le client sera facturé ce prix × le nombre de séances qu'il choisit."
+            />
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <Input label="Prix (FCFA) *" type="number" placeholder="15000" value={form.priceFcfa} onChange={setField('priceFcfa')} />
+                <Input label="Durée (jours)" type="number" placeholder="30" value={form.durationDays} onChange={setField('durationDays')} hint="0 = illimité" />
+              </div>
+              <Input label="Sessions max" type="number" placeholder="Illimité" value={form.maxSessions} onChange={setField('maxSessions')} />
+            </>
+          )}
+          <Input label="Heures d'accès" placeholder="06h-22h" value={form.accessHours} onChange={setField('accessHours')} />
           <Input label="Avantages (séparés par virgule)" placeholder="Vestiaires, Douches, WiFi" value={form.benefits} onChange={setField('benefits')} />
 
           {formError && (
