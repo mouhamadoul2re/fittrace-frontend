@@ -3,7 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- user-scalable=no: without it, a pinch-zoom on one page (any device/browser, not just
+         iOS auto-zoom-on-input) persists across client-side route changes since the SPA never
+         does a full page reload to reset it — the next page renders already zoomed in, with
+         other fields pushed off-screen. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>fittrace-react</title>
   </head>
   <body>
