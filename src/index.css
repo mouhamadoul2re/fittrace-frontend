@@ -356,7 +356,10 @@
   }
 
   /* font-size must stay >= 16px: below that, iOS Safari auto-zooms the whole
-     page on focus, which is what made the app look broken on first entry. */
+     page on focus, which is what made the app look broken on first entry.
+     !important because a page-local Tailwind utility (e.g. "text-sm", 14px) added
+     alongside "input-field" always wins the cascade — Tailwind's utilities layer
+     loads after this components layer regardless of source order in this file. */
   .input-field {
     background: rgba(255,255,255,0.04);
     border: 1.5px solid rgba(255,255,255,0.08);
@@ -365,9 +368,18 @@
     padding: 0 14px;
     height: 50px;
     width: 100%;
-    font-size: 16px;
+    font-size: 16px !important;
     transition: all 150ms;
     outline: none;
+  }
+
+  /* Safety net: any native form control anywhere in the app (even outside .input-field,
+     e.g. ad-hoc <select>/<input type="time">) must never render below 16px on a touch
+     device — same auto-zoom problem, different element. */
+  @media (max-width: 768px) {
+    input, select, textarea {
+      font-size: 16px !important;
+    }
   }
   .input-field::placeholder { color: rgba(255,255,255,0.25); }
   .input-field:focus {
