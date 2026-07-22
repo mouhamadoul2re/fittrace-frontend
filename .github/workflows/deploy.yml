@@ -17,6 +17,11 @@ jobs:
 
       - run: npm ci
       - run: npm run build
+        env:
+          # Vite fige les variables d'environnement au moment du build : sans ça, le bundle déployé
+          # garde le fallback local de src/lib/api.ts (http://localhost:8080), et toute requête API
+          # échoue en prod avec ERR_CONNECTION_REFUSED pour chaque visiteur.
+          VITE_API_URL: https://fittrace-app.onrender.com
 
       - uses: cloudflare/wrangler-action@v3
         with:
