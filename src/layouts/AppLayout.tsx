@@ -120,15 +120,23 @@ function navGroups(role: string, disabledFeatures: Set<string> = new Set()): Gro
     ]}]),
   ]);
 
+  // Groupé (au lieu d'une seule liste plate de 7 items) pour que la sidebar client ait la même
+  // lisibilité que celle du propriétaire : un point d'entrée ("Mon abonnement"), ce qu'on utilise à
+  // chaque visite à la salle, puis le compte — "Rejoindre une salle" isolé à part, car c'est une
+  // action ponctuelle qui n'a rien à faire mélangée aux usages quotidiens.
   if (role === 'CLIENT') return filterGroups([
     { items: [
-      { to: '/subscriptions/my', label: 'Mon abonnement',    icon: <CreditCard size={17} /> },
+      { to: '/subscriptions/my', label: 'Mon abonnement',    icon: <CreditCard size={17} />, end: true },
+    ]},
+    { label: 'Ma salle', items: [
+      { to: '/client/qr',        label: 'Mon badge',         icon: <QrCode     size={17} />, featureKey: 'client_qr' },
       { to: '/client/classes',   label: 'Cours collectifs',  icon: <Calendar   size={17} />, featureKey: 'classes' },
       { to: '/client/progress',  label: 'Ma progression',    icon: <Scale      size={17} />, featureKey: 'progress' },
+    ]},
+    { label: 'Compte', items: [
       { to: '/client/payments',  label: 'Mes paiements',     icon: <Wallet     size={17} />, featureKey: 'payments' },
-      { to: '/client/qr',        label: 'Mon badge',         icon: <QrCode     size={17} />, featureKey: 'client_qr' },
-      { action: 'search-gym',    label: 'Rejoindre une salle', icon: <Search    size={17} />, featureKey: 'search_gym' },
       { to: '/profile',          label: 'Mon profil',         icon: <User      size={17} />, end: true },
+      { action: 'search-gym',    label: 'Rejoindre une salle', icon: <Search    size={17} />, featureKey: 'search_gym' },
     ]},
   ]);
 
