@@ -14,6 +14,7 @@ import { Avatar } from '../../components/ui/Avatar';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Modal } from '../../components/ui/Modal';
+import { ReasonPromptModal } from '../../components/ReasonPromptModal';
 import { Spinner } from '../../components/ui/Spinner';
 import { EmptyState } from '../../components/ui/EmptyState';
 import api from '../../lib/api';
@@ -417,6 +418,7 @@ export default function ClientDetailPage() {
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showCorrectModal, setShowCorrectModal] = useState(false);
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
+  const [leavePrompt, setLeavePrompt] = useState<'approve' | 'reject' | null>(null);
 
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
     setToast({ msg, type });
@@ -514,19 +516,21 @@ export default function ClientDetailPage() {
   });
 
   const approveLeaveMutation = useMutation({
-    mutationFn: () => api.patch(`/clients/api/v1/clients/${id}/leave/approve?tenantId=${tenantId}`),
+    mutationFn: (reason: string) => api.patch(`/clients/api/v1/clients/${id}/leave/approve?tenantId=${tenantId}&reason=${encodeURIComponent(reason)}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['client', id] });
       showToast('Départ validé — le client a quitté la salle');
+      setLeavePrompt(null);
     },
     onError: () => showToast('Erreur lors de la validation du départ', 'error'),
   });
 
   const rejectLeaveMutation = useMutation({
-    mutationFn: () => api.patch(`/clients/api/v1/clients/${id}/leave/reject?tenantId=${tenantId}`),
+    mutationFn: (reason: string) => api.patch(`/clients/api/v1/clients/${id}/leave/reject?tenantId=${tenantId}&reason=${encodeURIComponent(reason)}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['client', id] });
       showToast('Demande de départ refusée — le client reste actif');
+      setLeavePrompt(null);
     },
     onError: () => showToast('Erreur lors du refus', 'error'),
   });
@@ -623,6 +627,21 @@ export default function ClientDetailPage() {
           }}
         />
       )}
+      {leavePrompt && (
+        <ReasonPromptModal
+          open={!!leavePrompt}
+          onClose={() => setLeavePrompt(null)}
+          variant={leavePrompt === 'approve' ? 'danger' : 'primary'}
+          loading={approveLeaveMutation.isPending || rejectLeaveMutation.isPending}
+          title={leavePrompt === 'approve' ? 'Valider le départ' : 'Refuser le départ'}
+          description={`${name} — ${client.phone}`}
+          confirmLabel={leavePrompt === 'approve' ? 'Valider' : 'Refuser'}
+          onConfirm={reason => {
+            if (leavePrompt === 'approve') approveLeaveMutation.mutate(reason);
+            else rejectLeaveMutation.mutate(reason);
+          }}
+        />
+      )}
 
       {/* Back */}
       <button
@@ -689,8 +708,7 @@ export default function ClientDetailPage() {
                   variant="secondary"
                   size="sm"
                   icon={<XCircle size={14} />}
-                  loading={rejectLeaveMutation.isPending}
-                  onClick={() => rejectLeaveMutation.mutate()}
+                  onClick={() => setLeavePrompt('reject')}
                 >
                   Refuser le départ
                 </Button>
@@ -698,8 +716,7 @@ export default function ClientDetailPage() {
                   variant="danger"
                   size="sm"
                   icon={<CheckCircle2 size={14} />}
-                  loading={approveLeaveMutation.isPending}
-                  onClick={() => approveLeaveMutation.mutate()}
+                  onClick={() => setLeavePrompt('approve')}
                 >
                   Valider le départ
                 </Button>

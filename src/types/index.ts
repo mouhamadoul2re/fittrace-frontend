@@ -38,6 +38,8 @@ export interface Client {
   photoUrl?: string;
   status: 'ACTIVE' | 'SUSPENDED' | 'JOIN_REQUESTED' | 'LEAVE_REQUESTED' | 'DELETED';
   referralCode?: string;
+  /** Motif donné par le propriétaire à la dernière décision (adhésion ou départ validé/refusé). */
+  lastDecisionReason?: string;
   createdAt: string;
 }
 
@@ -125,6 +127,8 @@ export interface Subscription {
   declaredAmountFcfa?: number;
   validatedByUserId?: string;
   validatedByName?: string;
+  /** Motif donné par le propriétaire/staff à la validation ou au refus de cette demande. */
+  decisionReason?: string;
   tenantId?: string;
   createdAt: string;
 }
@@ -201,6 +205,8 @@ export interface Payment {
   paymentUrl?: string;
   providerRef?: string;
   createdAt: string;
+  /** Motif donné par le propriétaire/staff à la confirmation ou au refus manuel. */
+  reason?: string;
 }
 
 export interface AuditLog {

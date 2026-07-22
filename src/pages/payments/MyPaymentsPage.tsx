@@ -170,6 +170,13 @@ export default function MyPaymentsPage() {
                         {p.providerRef && (
                           <p className="text-[10px] font-mono mt-1 truncate" style={{ color: 'var(--text-3)' }}>Réf. transaction : {p.providerRef}</p>
                         )}
+                        {p.reason && (
+                          <div className="flex items-start gap-1.5 mt-1.5 text-[11px] rounded-lg px-2 py-1"
+                            style={{ background: status.bg, color: 'rgba(var(--ink-rgb),0.7)' }}>
+                            <MessageSquareText size={11} className="mt-0.5 flex-shrink-0" style={{ color: status.color }} />
+                            <span><span style={{ color: 'var(--text-3)' }}>Motif : </span>{p.reason}</span>
+                          </div>
+                        )}
                         <div className="flex items-center justify-between mt-2">
                           <span
                             className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full"
@@ -238,6 +245,13 @@ export default function MyPaymentsPage() {
                         <p className="text-[11px] mt-1" style={{ color: 'var(--text-3)' }}>
                           Période couverte : {new Date(s.startDate).toLocaleDateString('fr-FR')} → {new Date(s.endDate).toLocaleDateString('fr-FR')}
                         </p>
+                      )}
+                      {s.decisionReason && (
+                        <div className="flex items-start gap-1.5 mt-1.5 text-[11px] rounded-lg px-2 py-1"
+                          style={{ background: status.bg, color: 'rgba(var(--ink-rgb),0.7)' }}>
+                          <MessageSquareText size={11} className="mt-0.5 flex-shrink-0" style={{ color: status.color }} />
+                          <span><span style={{ color: 'var(--text-3)' }}>Motif : </span>{s.decisionReason}</span>
+                        </div>
                       )}
                       <div className="flex items-center justify-between mt-2 flex-wrap gap-1.5">
                         <span

@@ -12,7 +12,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Button } from '../../components/ui/Button';
 import { useNavigate } from 'react-router-dom';
 import api from '../../lib/api';
-import type { Client, Subscription, CheckIn, MonthlyRevenue, PlanPopularity, ChurnStats } from '../../types';
+import type { Client, Subscription, CheckIn, MonthlyRevenue, PlanPopularity, ChurnStats, Payment } from '../../types';
 
 // 7-day bar chart with real data
 function ActivityChart({ data }: { data: { date: string; count: number }[] }) {
@@ -222,6 +222,23 @@ export default function DashboardPage() {
     staleTime: 0,
   });
 
+  /* Même clés que MyPaymentsPage/MySubscriptionPage : partage le cache, pas de requête réseau
+     supplémentaire si ces pages ont déjà été visitées dans la session. */
+  const { data: myPayments } = useQuery({
+    queryKey: ['my-payments', clientProfile?.id],
+    queryFn: () => api.get<Payment[]>(`/payments/api/v1/payments/client/${clientProfile?.id}`).then(r => r.data),
+    enabled: isClient && !!clientProfile?.id,
+  });
+
+  const { data: mySubHistory } = useQuery({
+    queryKey: ['sub-history', clientProfile?.id, tenantId],
+    queryFn: () => api.get<Subscription[]>(`/subscriptions/api/v1/clients/${clientProfile?.id}/subscriptions?tenantId=${tenantId}`).then(r => r.data),
+    enabled: isClient && !!clientProfile?.id && !!tenantId,
+  });
+
+  const pendingPayment = (myPayments ?? []).find(p => p.status === 'PENDING');
+  const pendingClaim = (mySubHistory ?? []).find(s => s.status === 'PENDING_VALIDATION');
+
   const { data: clientsList } = useQuery({
     queryKey: ['clients', tenantId],
     queryFn: () => api.get<Client[]>(`/clients/api/v1/tenants/${tenantId}/clients`).then(r => r.data),
@@ -274,6 +291,29 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-bold text-white">Mon espace</h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--text-2)' }}>{dateCapitalized}</p>
         </div>
+
+        {/* Résumé paiement en attente : sans ça, un client qui vient de payer n'a aucune indication
+            visible que sa demande est en cours de traitement — juste "aucun abonnement actif". */}
+        {(pendingPayment || pendingClaim) && (
+          <div
+            className="flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer"
+            style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.25)' }}
+            onClick={() => navigate('/payments/history')}
+          >
+            <Clock size={16} style={{ color: '#fbbf24', flexShrink: 0 }} />
+            <p className="text-sm flex-1" style={{ color: '#fbbf24' }}>
+              {pendingPayment ? (
+                <>Paiement de <span className="font-bold">{pendingPayment.amountFcfa.toLocaleString('fr-FR')} FCFA</span>
+                  {pendingPayment.planName ? <> pour <span className="font-bold">{pendingPayment.planName}</span></> : ''} en attente de confirmation par la salle</>
+              ) : pendingClaim ? (
+                <>Demande d'abonnement <span className="font-bold">{pendingClaim.planName}</span>
+                  {(pendingClaim.declaredAmountFcfa ?? pendingClaim.effectivePriceFcfa) ? <> ({(pendingClaim.declaredAmountFcfa ?? pendingClaim.effectivePriceFcfa)!.toLocaleString('fr-FR')} FCFA)</> : ''} en attente de validation par la salle</>
+              ) : null}
+            </p>
+            <span className="text-xs font-bold" style={{ color: '#fbbf24' }}>Voir →</span>
+          </div>
+        )}
+
         {clientProfile && (
           <div className="glass-card p-5">
             <div className="grid grid-cols-3 gap-4 text-center">

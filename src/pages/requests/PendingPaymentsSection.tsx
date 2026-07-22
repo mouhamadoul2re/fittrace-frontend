@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Wallet, Calendar } from 'lucide-react';
+import { Wallet, Calendar, Tag } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { Avatar } from '../../components/ui/Avatar';
 import { Spinner } from '../../components/ui/Spinner';
 import { Button } from '../../components/ui/Button';
+import { ReasonPromptModal } from '../../components/ReasonPromptModal';
 import api from '../../lib/api';
 import type { Payment } from '../../types';
 
@@ -18,6 +20,7 @@ const PROVIDER_LABELS: Record<string, string> = {
  * ci-dessous (section "Demandes de validation manuelle"). */
 export function PendingPaymentsSection({ tenantId, onToast }: { tenantId: string; onToast: (msg: string, type: 'success' | 'error') => void }) {
   const qc = useQueryClient();
+  const [prompt, setPrompt] = useState<{ payment: Payment; action: 'confirm' | 'reject' } | null>(null);
 
   const { data: payments, isLoading } = useQuery({
     queryKey: ['payments', tenantId],
@@ -28,20 +31,24 @@ export function PendingPaymentsSection({ tenantId, onToast }: { tenantId: string
   const pending = (payments ?? []).filter(p => p.status === 'PENDING');
 
   const confirmMutation = useMutation({
-    mutationFn: (paymentId: string) => api.post(`/payments/api/v1/payments/${paymentId}/confirm-manual`),
+    mutationFn: ({ paymentId, reason }: { paymentId: string; reason: string }) =>
+      api.post(`/payments/api/v1/payments/${paymentId}/confirm-manual?reason=${encodeURIComponent(reason)}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['payments', tenantId] });
       qc.invalidateQueries({ queryKey: ['pending-claims', tenantId] });
       onToast('Paiement confirmé — demande envoyée pour validation', 'success');
+      setPrompt(null);
     },
     onError: () => onToast('Erreur lors de la confirmation', 'error'),
   });
 
   const rejectMutation = useMutation({
-    mutationFn: (paymentId: string) => api.post(`/payments/api/v1/payments/${paymentId}/reject-manual`),
+    mutationFn: ({ paymentId, reason }: { paymentId: string; reason: string }) =>
+      api.post(`/payments/api/v1/payments/${paymentId}/reject-manual?reason=${encodeURIComponent(reason)}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['payments', tenantId] });
       onToast('Paiement refusé', 'success');
+      setPrompt(null);
     },
     onError: () => onToast('Erreur lors du refus', 'error'),
   });
@@ -80,6 +87,11 @@ export function PendingPaymentsSection({ tenantId, onToast }: { tenantId: string
                     <span className="text-xs font-semibold" style={{ color: '#4ade80' }}>
                       {p.amountFcfa.toLocaleString('fr-FR')} FCFA
                     </span>
+                    {p.planName && (
+                      <span className="flex items-center gap-1 text-xs font-semibold" style={{ color: 'rgba(var(--ink-rgb),0.55)' }}>
+                        <Tag size={11} /> {p.planName}
+                      </span>
+                    )}
                     <span className="text-xs font-semibold text-[#22d3ee]">
                       {PROVIDER_LABELS[p.provider] ?? p.provider}
                     </span>
@@ -94,16 +106,14 @@ export function PendingPaymentsSection({ tenantId, onToast }: { tenantId: string
                 <Button
                   variant="secondary"
                   size="sm"
-                  loading={rejectMutation.isPending && rejectMutation.variables === p.id}
-                  onClick={() => rejectMutation.mutate(p.id)}
+                  onClick={() => setPrompt({ payment: p, action: 'reject' })}
                 >
                   Refuser
                 </Button>
                 <Button
                   variant="primary"
                   size="sm"
-                  loading={confirmMutation.isPending && confirmMutation.variables === p.id}
-                  onClick={() => confirmMutation.mutate(p.id)}
+                  onClick={() => setPrompt({ payment: p, action: 'confirm' })}
                 >
                   Confirmer réception
                 </Button>
@@ -111,6 +121,22 @@ export function PendingPaymentsSection({ tenantId, onToast }: { tenantId: string
             </div>
           ))}
         </div>
+      )}
+
+      {prompt && (
+        <ReasonPromptModal
+          open={!!prompt}
+          onClose={() => setPrompt(null)}
+          variant={prompt.action === 'reject' ? 'danger' : 'primary'}
+          loading={confirmMutation.isPending || rejectMutation.isPending}
+          title={prompt.action === 'confirm' ? 'Confirmer la réception du paiement' : 'Refuser le paiement'}
+          description={`${prompt.payment.clientName ?? prompt.payment.clientId} — ${prompt.payment.amountFcfa.toLocaleString('fr-FR')} FCFA${prompt.payment.planName ? ` (${prompt.payment.planName})` : ''} via ${PROVIDER_LABELS[prompt.payment.provider] ?? prompt.payment.provider}`}
+          confirmLabel={prompt.action === 'confirm' ? 'Confirmer' : 'Refuser'}
+          onConfirm={reason => {
+            if (prompt.action === 'confirm') confirmMutation.mutate({ paymentId: prompt.payment.id, reason });
+            else rejectMutation.mutate({ paymentId: prompt.payment.id, reason });
+          }}
+        />
       )}
     </Card>
   );

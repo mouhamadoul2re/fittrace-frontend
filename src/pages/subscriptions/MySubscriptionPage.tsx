@@ -414,6 +414,12 @@ export default function MySubscriptionPage() {
   const hasPendingPayment = !hasPendingRequest && !!pendingPayment;
   const pendingPlanId = pendingValidationSub?.planId ?? pendingPayment?.planId;
 
+  /* Montant à afficher dans les résumés "en attente" — déclaré (paiement manuel), sinon prix
+     convenu, sinon prix catalogue du plan (fallback si le plan n'a pas encore été résolu). */
+  const pendingValidationAmount = pendingValidationSub?.declaredAmountFcfa
+    ?? pendingValidationSub?.effectivePriceFcfa ?? pendingValidationPlan?.priceFcfa;
+  const pendingPaymentAmount = pendingPayment?.amountFcfa;
+
   /* Par défaut, amène directement sur "Changer de plan" si le client n'a encore rien à gérer. */
   useEffect(() => {
     if (clientId && subFetched && !sub && !pendingValidationSub && !pendingPayment) {
@@ -740,6 +746,7 @@ export default function MySubscriptionPage() {
             <div>
               <p className="text-xs font-bold" style={{ color: '#60a5fa' }}>
                 Demande en cours pour {pendingValidationPlan?.name ?? 'un autre plan'}
+                {pendingValidationAmount != null && ` — ${pendingValidationAmount.toLocaleString('fr-FR')} FCFA`}
               </p>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text-2)' }}>
                 En attente de validation par {gym?.name ?? 'la salle'}. Votre abonnement actuel reste actif en attendant.
@@ -756,6 +763,7 @@ export default function MySubscriptionPage() {
             <div>
               <p className="text-xs font-bold" style={{ color: '#fb923c' }}>
                 Paiement en attente de confirmation pour {pendingPaymentPlan?.name ?? 'un autre plan'}
+                {pendingPaymentAmount != null && ` — ${pendingPaymentAmount.toLocaleString('fr-FR')} FCFA`}
               </p>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text-2)' }}>
                 {gym?.name ?? 'La salle'} doit confirmer réception avant de traiter la demande. Votre abonnement actuel reste actif en attendant.
@@ -899,7 +907,8 @@ export default function MySubscriptionPage() {
               Paiement reçu — en attente de validation
             </p>
             <p className="text-xs" style={{ color: 'var(--text-2)' }}>
-              Votre demande pour <strong>{pendingValidationPlan?.name ?? 'un plan'}</strong> a été transmise à {gym?.name ?? 'la salle'}.
+              Votre demande pour <strong>{pendingValidationPlan?.name ?? 'un plan'}</strong>
+              {pendingValidationAmount != null && <> de <strong>{pendingValidationAmount.toLocaleString('fr-FR')} FCFA</strong></>} a été transmise à {gym?.name ?? 'la salle'}.
               Votre abonnement sera activé dès que le paiement sera confirmé.
             </p>
           </div>
@@ -914,7 +923,8 @@ export default function MySubscriptionPage() {
               Paiement en attente de confirmation
             </p>
             <p className="text-xs" style={{ color: 'var(--text-2)' }}>
-              Votre paiement pour <strong>{pendingPaymentPlan?.name ?? 'un plan'}</strong> a été enregistré.
+              Votre paiement pour <strong>{pendingPaymentPlan?.name ?? 'un plan'}</strong>
+              {pendingPaymentAmount != null && <> de <strong>{pendingPaymentAmount.toLocaleString('fr-FR')} FCFA</strong></>} a été enregistré.
               {gym?.name ?? 'La salle'} doit confirmer sa réception avant que votre abonnement ne soit activé.
             </p>
           </div>

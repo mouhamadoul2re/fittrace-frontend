@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { Avatar } from '../../components/ui/Avatar';
 import { Spinner } from '../../components/ui/Spinner';
 import { Button } from '../../components/ui/Button';
+import { ReasonPromptModal } from '../../components/ReasonPromptModal';
 import api from '../../lib/api';
 import { resolveLogoUrl } from '../../lib/media';
 import type { Client } from '../../types';
@@ -11,6 +13,7 @@ import type { Client } from '../../types';
 /** Demandes de départ (client → "Quitter la salle"), en attente de validation du propriétaire. */
 export function LeaveRequestsSection({ tenantId, onToast }: { tenantId: string; onToast: (msg: string, type: 'success' | 'error') => void }) {
   const qc = useQueryClient();
+  const [prompt, setPrompt] = useState<{ client: Client; action: 'approve' | 'reject' } | null>(null);
 
   const { data: requests, isLoading } = useQuery({
     queryKey: ['leave-requests', tenantId],
@@ -21,21 +24,23 @@ export function LeaveRequestsSection({ tenantId, onToast }: { tenantId: string; 
   });
 
   const approveMutation = useMutation({
-    mutationFn: (id: string) =>
-      api.patch(`/clients/api/v1/clients/${id}/leave/approve?tenantId=${tenantId}`),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      api.patch(`/clients/api/v1/clients/${id}/leave/approve?tenantId=${tenantId}&reason=${encodeURIComponent(reason)}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['leave-requests', tenantId] });
       onToast('Départ validé — le client a quitté la salle', 'success');
+      setPrompt(null);
     },
     onError: () => onToast('Erreur lors de la validation du départ', 'error'),
   });
 
   const rejectMutation = useMutation({
-    mutationFn: (id: string) =>
-      api.patch(`/clients/api/v1/clients/${id}/leave/reject?tenantId=${tenantId}`),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      api.patch(`/clients/api/v1/clients/${id}/leave/reject?tenantId=${tenantId}&reason=${encodeURIComponent(reason)}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['leave-requests', tenantId] });
       onToast('Demande de départ refusée — le client reste actif', 'success');
+      setPrompt(null);
     },
     onError: () => onToast('Erreur lors du refus', 'error'),
   });
@@ -75,16 +80,14 @@ export function LeaveRequestsSection({ tenantId, onToast }: { tenantId: string; 
                 <Button
                   variant="secondary"
                   size="sm"
-                  loading={rejectMutation.isPending}
-                  onClick={() => rejectMutation.mutate(c.id)}
+                  onClick={() => setPrompt({ client: c, action: 'reject' })}
                 >
                   Refuser
                 </Button>
                 <Button
                   variant="danger"
                   size="sm"
-                  loading={approveMutation.isPending}
-                  onClick={() => approveMutation.mutate(c.id)}
+                  onClick={() => setPrompt({ client: c, action: 'approve' })}
                 >
                   Valider
                 </Button>
@@ -92,6 +95,22 @@ export function LeaveRequestsSection({ tenantId, onToast }: { tenantId: string; 
             </div>
           ))}
         </div>
+      )}
+
+      {prompt && (
+        <ReasonPromptModal
+          open={!!prompt}
+          onClose={() => setPrompt(null)}
+          variant={prompt.action === 'approve' ? 'danger' : 'primary'}
+          loading={approveMutation.isPending || rejectMutation.isPending}
+          title={prompt.action === 'approve' ? 'Valider le départ' : 'Refuser le départ'}
+          description={`${prompt.client.fullName} — ${prompt.client.phone}`}
+          confirmLabel={prompt.action === 'approve' ? 'Valider' : 'Refuser'}
+          onConfirm={reason => {
+            if (prompt.action === 'approve') approveMutation.mutate({ id: prompt.client.id, reason });
+            else rejectMutation.mutate({ id: prompt.client.id, reason });
+          }}
+        />
       )}
     </Card>
   );

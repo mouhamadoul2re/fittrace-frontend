@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { UserPlus } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { Avatar } from '../../components/ui/Avatar';
 import { Spinner } from '../../components/ui/Spinner';
 import { Button } from '../../components/ui/Button';
+import { ReasonPromptModal } from '../../components/ReasonPromptModal';
 import api from '../../lib/api';
 import { resolveLogoUrl } from '../../lib/media';
 import type { Client } from '../../types';
@@ -11,6 +13,7 @@ import type { Client } from '../../types';
 /** Demandes d'adhésion (client rejoint la salle), en attente de validation du propriétaire. */
 export function JoinRequestsSection({ tenantId, onToast }: { tenantId: string; onToast: (msg: string, type: 'success' | 'error') => void }) {
   const qc = useQueryClient();
+  const [prompt, setPrompt] = useState<{ client: Client; action: 'approve' | 'reject' } | null>(null);
 
   const { data: requests, isLoading } = useQuery({
     queryKey: ['join-requests', tenantId],
@@ -21,21 +24,23 @@ export function JoinRequestsSection({ tenantId, onToast }: { tenantId: string; o
   });
 
   const approveMutation = useMutation({
-    mutationFn: (id: string) =>
-      api.patch(`/clients/api/v1/clients/${id}/join/approve?tenantId=${tenantId}`),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      api.patch(`/clients/api/v1/clients/${id}/join/approve?tenantId=${tenantId}&reason=${encodeURIComponent(reason)}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['join-requests', tenantId] });
       onToast('Adhésion validée — le client est maintenant actif', 'success');
+      setPrompt(null);
     },
     onError: () => onToast('Erreur lors de la validation de l\'adhésion', 'error'),
   });
 
   const rejectMutation = useMutation({
-    mutationFn: (id: string) =>
-      api.patch(`/clients/api/v1/clients/${id}/join/reject?tenantId=${tenantId}`),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      api.patch(`/clients/api/v1/clients/${id}/join/reject?tenantId=${tenantId}&reason=${encodeURIComponent(reason)}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['join-requests', tenantId] });
       onToast('Demande d\'adhésion refusée', 'success');
+      setPrompt(null);
     },
     onError: () => onToast('Erreur lors du refus', 'error'),
   });
@@ -75,16 +80,14 @@ export function JoinRequestsSection({ tenantId, onToast }: { tenantId: string; o
                 <Button
                   variant="secondary"
                   size="sm"
-                  loading={rejectMutation.isPending}
-                  onClick={() => rejectMutation.mutate(c.id)}
+                  onClick={() => setPrompt({ client: c, action: 'reject' })}
                 >
                   Refuser
                 </Button>
                 <Button
                   variant="primary"
                   size="sm"
-                  loading={approveMutation.isPending}
-                  onClick={() => approveMutation.mutate(c.id)}
+                  onClick={() => setPrompt({ client: c, action: 'approve' })}
                 >
                   Valider
                 </Button>
@@ -92,6 +95,22 @@ export function JoinRequestsSection({ tenantId, onToast }: { tenantId: string; o
             </div>
           ))}
         </div>
+      )}
+
+      {prompt && (
+        <ReasonPromptModal
+          open={!!prompt}
+          onClose={() => setPrompt(null)}
+          variant={prompt.action === 'reject' ? 'danger' : 'primary'}
+          loading={approveMutation.isPending || rejectMutation.isPending}
+          title={prompt.action === 'approve' ? 'Valider l\'adhésion' : 'Refuser l\'adhésion'}
+          description={`${prompt.client.fullName} — ${prompt.client.phone}`}
+          confirmLabel={prompt.action === 'approve' ? 'Valider' : 'Refuser'}
+          onConfirm={reason => {
+            if (prompt.action === 'approve') approveMutation.mutate({ id: prompt.client.id, reason });
+            else rejectMutation.mutate({ id: prompt.client.id, reason });
+          }}
+        />
       )}
     </Card>
   );
