@@ -21,7 +21,7 @@ const REQUEST_LABELS: Record<string, string> = {
 /** Demandes de validation manuelle de paiement (client → "J'ai payé"). */
 export function PendingClaimsSection({ tenantId, onToast }: { tenantId: string; onToast: (msg: string, type: 'success' | 'error') => void }) {
   const qc = useQueryClient();
-  const [prompt, setPrompt] = useState<{ claim: Subscription; action: 'validate' | 'reject' } | null>(null);
+  const [rejectPrompt, setRejectPrompt] = useState<Subscription | null>(null);
 
   const { data: claims, isLoading } = useQuery({
     queryKey: ['pending-claims', tenantId],
@@ -32,13 +32,12 @@ export function PendingClaimsSection({ tenantId, onToast }: { tenantId: string; 
   });
 
   const validateMutation = useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
-      api.post(`/subscriptions/api/v1/subscriptions/${id}/validate-manual?tenantId=${tenantId}&reason=${encodeURIComponent(reason)}`),
+    mutationFn: (id: string) =>
+      api.post(`/subscriptions/api/v1/subscriptions/${id}/validate-manual?tenantId=${tenantId}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['pending-claims', tenantId] });
       qc.invalidateQueries({ queryKey: ['subscriptions', tenantId] });
       onToast('Demande validée', 'success');
-      setPrompt(null);
     },
     onError: () => onToast('Erreur lors de la validation', 'error'),
   });
@@ -49,7 +48,7 @@ export function PendingClaimsSection({ tenantId, onToast }: { tenantId: string; 
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['pending-claims', tenantId] });
       onToast('Demande refusée', 'success');
-      setPrompt(null);
+      setRejectPrompt(null);
     },
     onError: () => onToast('Erreur lors du refus', 'error'),
   });
@@ -133,14 +132,15 @@ export function PendingClaimsSection({ tenantId, onToast }: { tenantId: string; 
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => setPrompt({ claim: c, action: 'reject' })}
+                    onClick={() => setRejectPrompt(c)}
                   >
                     Refuser
                   </Button>
                   <Button
                     variant="primary"
                     size="sm"
-                    onClick={() => setPrompt({ claim: c, action: 'validate' })}
+                    loading={validateMutation.isPending && validateMutation.variables === c.id}
+                    onClick={() => validateMutation.mutate(c.id)}
                   >
                     Valider
                   </Button>
@@ -151,19 +151,16 @@ export function PendingClaimsSection({ tenantId, onToast }: { tenantId: string; 
         </div>
       )}
 
-      {prompt && (
+      {rejectPrompt && (
         <ReasonPromptModal
-          open={!!prompt}
-          onClose={() => setPrompt(null)}
-          variant={prompt.action === 'reject' ? 'danger' : 'primary'}
-          loading={validateMutation.isPending || rejectMutation.isPending}
-          title={prompt.action === 'validate' ? 'Valider la demande' : 'Refuser la demande'}
-          description={`${prompt.claim.clientName ?? prompt.claim.clientId} — ${prompt.claim.planName ?? REQUEST_LABELS[prompt.claim.requestType ?? 'NEW']}${(prompt.claim.declaredAmountFcfa ?? prompt.claim.effectivePriceFcfa ?? prompt.claim.planPriceFcfa) ? ` — ${(prompt.claim.declaredAmountFcfa ?? prompt.claim.effectivePriceFcfa ?? prompt.claim.planPriceFcfa)!.toLocaleString('fr-FR')} FCFA` : ''}`}
-          confirmLabel={prompt.action === 'validate' ? 'Valider' : 'Refuser'}
-          onConfirm={reason => {
-            if (prompt.action === 'validate') validateMutation.mutate({ id: prompt.claim.id, reason });
-            else rejectMutation.mutate({ id: prompt.claim.id, reason });
-          }}
+          open={!!rejectPrompt}
+          onClose={() => setRejectPrompt(null)}
+          variant="danger"
+          loading={rejectMutation.isPending}
+          title="Refuser la demande"
+          description={`${rejectPrompt.clientName ?? rejectPrompt.clientId} — ${rejectPrompt.planName ?? REQUEST_LABELS[rejectPrompt.requestType ?? 'NEW']}${(rejectPrompt.declaredAmountFcfa ?? rejectPrompt.effectivePriceFcfa ?? rejectPrompt.planPriceFcfa) ? ` — ${(rejectPrompt.declaredAmountFcfa ?? rejectPrompt.effectivePriceFcfa ?? rejectPrompt.planPriceFcfa)!.toLocaleString('fr-FR')} FCFA` : ''}`}
+          confirmLabel="Refuser"
+          onConfirm={reason => rejectMutation.mutate({ id: rejectPrompt.id, reason })}
         />
       )}
     </Card>

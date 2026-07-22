@@ -20,7 +20,7 @@ const PROVIDER_LABELS: Record<string, string> = {
  * ci-dessous (section "Demandes de validation manuelle"). */
 export function PendingPaymentsSection({ tenantId, onToast }: { tenantId: string; onToast: (msg: string, type: 'success' | 'error') => void }) {
   const qc = useQueryClient();
-  const [prompt, setPrompt] = useState<{ payment: Payment; action: 'confirm' | 'reject' } | null>(null);
+  const [rejectPrompt, setRejectPrompt] = useState<Payment | null>(null);
 
   const { data: payments, isLoading } = useQuery({
     queryKey: ['payments', tenantId],
@@ -31,13 +31,12 @@ export function PendingPaymentsSection({ tenantId, onToast }: { tenantId: string
   const pending = (payments ?? []).filter(p => p.status === 'PENDING');
 
   const confirmMutation = useMutation({
-    mutationFn: ({ paymentId, reason }: { paymentId: string; reason: string }) =>
-      api.post(`/payments/api/v1/payments/${paymentId}/confirm-manual?reason=${encodeURIComponent(reason)}`),
+    mutationFn: (paymentId: string) =>
+      api.post(`/payments/api/v1/payments/${paymentId}/confirm-manual`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['payments', tenantId] });
       qc.invalidateQueries({ queryKey: ['pending-claims', tenantId] });
       onToast('Paiement confirmé — demande envoyée pour validation', 'success');
-      setPrompt(null);
     },
     onError: () => onToast('Erreur lors de la confirmation', 'error'),
   });
@@ -48,7 +47,7 @@ export function PendingPaymentsSection({ tenantId, onToast }: { tenantId: string
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['payments', tenantId] });
       onToast('Paiement refusé', 'success');
-      setPrompt(null);
+      setRejectPrompt(null);
     },
     onError: () => onToast('Erreur lors du refus', 'error'),
   });
@@ -106,14 +105,15 @@ export function PendingPaymentsSection({ tenantId, onToast }: { tenantId: string
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => setPrompt({ payment: p, action: 'reject' })}
+                  onClick={() => setRejectPrompt(p)}
                 >
                   Refuser
                 </Button>
                 <Button
                   variant="primary"
                   size="sm"
-                  onClick={() => setPrompt({ payment: p, action: 'confirm' })}
+                  loading={confirmMutation.isPending && confirmMutation.variables === p.id}
+                  onClick={() => confirmMutation.mutate(p.id)}
                 >
                   Confirmer réception
                 </Button>
@@ -123,19 +123,16 @@ export function PendingPaymentsSection({ tenantId, onToast }: { tenantId: string
         </div>
       )}
 
-      {prompt && (
+      {rejectPrompt && (
         <ReasonPromptModal
-          open={!!prompt}
-          onClose={() => setPrompt(null)}
-          variant={prompt.action === 'reject' ? 'danger' : 'primary'}
-          loading={confirmMutation.isPending || rejectMutation.isPending}
-          title={prompt.action === 'confirm' ? 'Confirmer la réception du paiement' : 'Refuser le paiement'}
-          description={`${prompt.payment.clientName ?? prompt.payment.clientId} — ${prompt.payment.amountFcfa.toLocaleString('fr-FR')} FCFA${prompt.payment.planName ? ` (${prompt.payment.planName})` : ''} via ${PROVIDER_LABELS[prompt.payment.provider] ?? prompt.payment.provider}`}
-          confirmLabel={prompt.action === 'confirm' ? 'Confirmer' : 'Refuser'}
-          onConfirm={reason => {
-            if (prompt.action === 'confirm') confirmMutation.mutate({ paymentId: prompt.payment.id, reason });
-            else rejectMutation.mutate({ paymentId: prompt.payment.id, reason });
-          }}
+          open={!!rejectPrompt}
+          onClose={() => setRejectPrompt(null)}
+          variant="danger"
+          loading={rejectMutation.isPending}
+          title="Refuser le paiement"
+          description={`${rejectPrompt.clientName ?? rejectPrompt.clientId} — ${rejectPrompt.amountFcfa.toLocaleString('fr-FR')} FCFA${rejectPrompt.planName ? ` (${rejectPrompt.planName})` : ''} via ${PROVIDER_LABELS[rejectPrompt.provider] ?? rejectPrompt.provider}`}
+          confirmLabel="Refuser"
+          onConfirm={reason => rejectMutation.mutate({ paymentId: rejectPrompt.id, reason })}
         />
       )}
     </Card>

@@ -418,7 +418,7 @@ export default function ClientDetailPage() {
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showCorrectModal, setShowCorrectModal] = useState(false);
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
-  const [leavePrompt, setLeavePrompt] = useState<'approve' | 'reject' | null>(null);
+  const [rejectLeavePrompt, setRejectLeavePrompt] = useState(false);
 
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
     setToast({ msg, type });
@@ -516,11 +516,10 @@ export default function ClientDetailPage() {
   });
 
   const approveLeaveMutation = useMutation({
-    mutationFn: (reason: string) => api.patch(`/clients/api/v1/clients/${id}/leave/approve?tenantId=${tenantId}&reason=${encodeURIComponent(reason)}`),
+    mutationFn: () => api.patch(`/clients/api/v1/clients/${id}/leave/approve?tenantId=${tenantId}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['client', id] });
       showToast('Départ validé — le client a quitté la salle');
-      setLeavePrompt(null);
     },
     onError: () => showToast('Erreur lors de la validation du départ', 'error'),
   });
@@ -530,7 +529,7 @@ export default function ClientDetailPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['client', id] });
       showToast('Demande de départ refusée — le client reste actif');
-      setLeavePrompt(null);
+      setRejectLeavePrompt(false);
     },
     onError: () => showToast('Erreur lors du refus', 'error'),
   });
@@ -627,19 +626,16 @@ export default function ClientDetailPage() {
           }}
         />
       )}
-      {leavePrompt && (
+      {rejectLeavePrompt && (
         <ReasonPromptModal
-          open={!!leavePrompt}
-          onClose={() => setLeavePrompt(null)}
-          variant={leavePrompt === 'approve' ? 'danger' : 'primary'}
-          loading={approveLeaveMutation.isPending || rejectLeaveMutation.isPending}
-          title={leavePrompt === 'approve' ? 'Valider le départ' : 'Refuser le départ'}
+          open={rejectLeavePrompt}
+          onClose={() => setRejectLeavePrompt(false)}
+          variant="danger"
+          loading={rejectLeaveMutation.isPending}
+          title="Refuser le départ"
           description={`${name} — ${client.phone}`}
-          confirmLabel={leavePrompt === 'approve' ? 'Valider' : 'Refuser'}
-          onConfirm={reason => {
-            if (leavePrompt === 'approve') approveLeaveMutation.mutate(reason);
-            else rejectLeaveMutation.mutate(reason);
-          }}
+          confirmLabel="Refuser"
+          onConfirm={reason => rejectLeaveMutation.mutate(reason)}
         />
       )}
 
@@ -708,7 +704,7 @@ export default function ClientDetailPage() {
                   variant="secondary"
                   size="sm"
                   icon={<XCircle size={14} />}
-                  onClick={() => setLeavePrompt('reject')}
+                  onClick={() => setRejectLeavePrompt(true)}
                 >
                   Refuser le départ
                 </Button>
@@ -716,7 +712,8 @@ export default function ClientDetailPage() {
                   variant="danger"
                   size="sm"
                   icon={<CheckCircle2 size={14} />}
-                  onClick={() => setLeavePrompt('approve')}
+                  loading={approveLeaveMutation.isPending}
+                  onClick={() => approveLeaveMutation.mutate()}
                 >
                   Valider le départ
                 </Button>

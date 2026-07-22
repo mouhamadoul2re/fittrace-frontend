@@ -13,7 +13,7 @@ import type { Client } from '../../types';
 /** Demandes d'adhésion (client rejoint la salle), en attente de validation du propriétaire. */
 export function JoinRequestsSection({ tenantId, onToast }: { tenantId: string; onToast: (msg: string, type: 'success' | 'error') => void }) {
   const qc = useQueryClient();
-  const [prompt, setPrompt] = useState<{ client: Client; action: 'approve' | 'reject' } | null>(null);
+  const [rejectPrompt, setRejectPrompt] = useState<Client | null>(null);
 
   const { data: requests, isLoading } = useQuery({
     queryKey: ['join-requests', tenantId],
@@ -24,12 +24,11 @@ export function JoinRequestsSection({ tenantId, onToast }: { tenantId: string; o
   });
 
   const approveMutation = useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
-      api.patch(`/clients/api/v1/clients/${id}/join/approve?tenantId=${tenantId}&reason=${encodeURIComponent(reason)}`),
+    mutationFn: (id: string) =>
+      api.patch(`/clients/api/v1/clients/${id}/join/approve?tenantId=${tenantId}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['join-requests', tenantId] });
       onToast('Adhésion validée — le client est maintenant actif', 'success');
-      setPrompt(null);
     },
     onError: () => onToast('Erreur lors de la validation de l\'adhésion', 'error'),
   });
@@ -40,7 +39,7 @@ export function JoinRequestsSection({ tenantId, onToast }: { tenantId: string; o
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['join-requests', tenantId] });
       onToast('Demande d\'adhésion refusée', 'success');
-      setPrompt(null);
+      setRejectPrompt(null);
     },
     onError: () => onToast('Erreur lors du refus', 'error'),
   });
@@ -80,14 +79,15 @@ export function JoinRequestsSection({ tenantId, onToast }: { tenantId: string; o
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => setPrompt({ client: c, action: 'reject' })}
+                  onClick={() => setRejectPrompt(c)}
                 >
                   Refuser
                 </Button>
                 <Button
                   variant="primary"
                   size="sm"
-                  onClick={() => setPrompt({ client: c, action: 'approve' })}
+                  loading={approveMutation.isPending && approveMutation.variables === c.id}
+                  onClick={() => approveMutation.mutate(c.id)}
                 >
                   Valider
                 </Button>
@@ -97,19 +97,16 @@ export function JoinRequestsSection({ tenantId, onToast }: { tenantId: string; o
         </div>
       )}
 
-      {prompt && (
+      {rejectPrompt && (
         <ReasonPromptModal
-          open={!!prompt}
-          onClose={() => setPrompt(null)}
-          variant={prompt.action === 'reject' ? 'danger' : 'primary'}
-          loading={approveMutation.isPending || rejectMutation.isPending}
-          title={prompt.action === 'approve' ? 'Valider l\'adhésion' : 'Refuser l\'adhésion'}
-          description={`${prompt.client.fullName} — ${prompt.client.phone}`}
-          confirmLabel={prompt.action === 'approve' ? 'Valider' : 'Refuser'}
-          onConfirm={reason => {
-            if (prompt.action === 'approve') approveMutation.mutate({ id: prompt.client.id, reason });
-            else rejectMutation.mutate({ id: prompt.client.id, reason });
-          }}
+          open={!!rejectPrompt}
+          onClose={() => setRejectPrompt(null)}
+          variant="danger"
+          loading={rejectMutation.isPending}
+          title="Refuser l'adhésion"
+          description={`${rejectPrompt.fullName} — ${rejectPrompt.phone}`}
+          confirmLabel="Refuser"
+          onConfirm={reason => rejectMutation.mutate({ id: rejectPrompt.id, reason })}
         />
       )}
     </Card>
