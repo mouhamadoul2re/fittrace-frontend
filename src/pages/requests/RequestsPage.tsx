@@ -5,8 +5,7 @@ import { useAuthStore } from '../../store/auth.store';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import api from '../../lib/api';
-import type { Client } from '../../types';
-import type { Subscription } from '../../types';
+import type { Client, Subscription, SubscriptionPlan } from '../../types';
 import { JoinRequestsSection } from './JoinRequestsSection';
 import { LeaveRequestsSection } from './LeaveRequestsSection';
 import { PendingClaimsSection } from './PendingClaimsSection';
@@ -64,6 +63,14 @@ export default function RequestsPage() {
   });
   const pendingPaymentsCount = (payments ?? []).filter(p => p.status === 'PENDING').length;
 
+  /* Tous les plans (actifs + archivés) : une demande en attente peut référencer un plan désactivé
+     depuis — nécessaire pour afficher le type (Mensuel/À la séance) de chaque demande. */
+  const { data: plans } = useQuery({
+    queryKey: ['tenant-plans-all', tenantId],
+    queryFn: () => api.get<SubscriptionPlan[]>(`/subscriptions/api/v1/tenants/${tenantId}/plans`).then(r => r.data),
+    enabled: !!tenantId,
+  });
+
   const totalPending = (joinRequests?.length ?? 0) + (leaveRequests?.length ?? 0) + (pendingClaims?.length ?? 0) + pendingPaymentsCount;
 
   return (
@@ -73,9 +80,9 @@ export default function RequestsPage() {
       <PageHeader title="Demandes" subtitle="Demandes de vos clients en attente de votre validation" />
 
       <JoinRequestsSection tenantId={tenantId} onToast={showToast} />
-      <PendingPaymentsSection tenantId={tenantId} onToast={showToast} />
+      <PendingPaymentsSection tenantId={tenantId} onToast={showToast} plans={plans} />
       <LeaveRequestsSection tenantId={tenantId} onToast={showToast} />
-      <PendingClaimsSection tenantId={tenantId} onToast={showToast} />
+      <PendingClaimsSection tenantId={tenantId} onToast={showToast} plans={plans} />
 
       {totalPending === 0 && (
         <EmptyState

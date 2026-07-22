@@ -6,8 +6,9 @@ import { Avatar } from '../../components/ui/Avatar';
 import { Spinner } from '../../components/ui/Spinner';
 import { Button } from '../../components/ui/Button';
 import { ReasonPromptModal } from '../../components/ReasonPromptModal';
+import { planTypeLabel } from '../../lib/plan';
 import api from '../../lib/api';
-import type { Payment } from '../../types';
+import type { Payment, SubscriptionPlan } from '../../types';
 
 const PROVIDER_LABELS: Record<string, string> = {
   WAVE: 'Wave',
@@ -18,7 +19,7 @@ const PROVIDER_LABELS: Record<string, string> = {
  * de réception par la salle — aucune passerelle réelle n'étant branchée, l'argent est reçu
  * hors application et doit être confirmé ici avant que la demande d'abonnement n'apparaisse
  * ci-dessous (section "Demandes de validation manuelle"). */
-export function PendingPaymentsSection({ tenantId, onToast }: { tenantId: string; onToast: (msg: string, type: 'success' | 'error') => void }) {
+export function PendingPaymentsSection({ tenantId, onToast, plans }: { tenantId: string; onToast: (msg: string, type: 'success' | 'error') => void; plans?: SubscriptionPlan[] }) {
   const qc = useQueryClient();
   const [rejectPrompt, setRejectPrompt] = useState<Payment | null>(null);
 
@@ -76,7 +77,10 @@ export function PendingPaymentsSection({ tenantId, onToast }: { tenantId: string
         </div>
       ) : (
         <div className="divide-y" style={{ borderColor: 'rgba(var(--ink-rgb),0.05)' }}>
-          {pending.map(p => (
+          {pending.map(p => {
+            const plan = plans?.find(pl => pl.id === p.planId);
+            const typeLabel = planTypeLabel(plan, p.sessionsQuantity);
+            return (
             <div key={p.id} className="px-5 py-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <Avatar name={p.clientName ?? '?'} size="sm" />
@@ -88,7 +92,7 @@ export function PendingPaymentsSection({ tenantId, onToast }: { tenantId: string
                     </span>
                     {p.planName && (
                       <span className="flex items-center gap-1 text-xs font-semibold" style={{ color: 'rgba(var(--ink-rgb),0.55)' }}>
-                        <Tag size={11} /> {p.planName}
+                        <Tag size={11} /> {p.planName}{typeLabel ? ` · ${typeLabel}` : ''}
                       </span>
                     )}
                     <span className="text-xs font-semibold text-[#22d3ee]">
@@ -119,7 +123,8 @@ export function PendingPaymentsSection({ tenantId, onToast }: { tenantId: string
                 </Button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

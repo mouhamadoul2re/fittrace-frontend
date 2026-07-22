@@ -7,8 +7,9 @@ import { Avatar } from '../../components/ui/Avatar';
 import { Spinner } from '../../components/ui/Spinner';
 import { Button } from '../../components/ui/Button';
 import { ReasonPromptModal } from '../../components/ReasonPromptModal';
+import { planTypeLabel } from '../../lib/plan';
 import api from '../../lib/api';
-import type { Subscription } from '../../types';
+import type { Subscription, SubscriptionPlan } from '../../types';
 
 const REQUEST_LABELS: Record<string, string> = {
   NEW: 'Nouvel abonnement',
@@ -19,7 +20,7 @@ const REQUEST_LABELS: Record<string, string> = {
 };
 
 /** Demandes de validation manuelle de paiement (client → "J'ai payé"). */
-export function PendingClaimsSection({ tenantId, onToast }: { tenantId: string; onToast: (msg: string, type: 'success' | 'error') => void }) {
+export function PendingClaimsSection({ tenantId, onToast, plans }: { tenantId: string; onToast: (msg: string, type: 'success' | 'error') => void; plans?: SubscriptionPlan[] }) {
   const qc = useQueryClient();
   const [rejectPrompt, setRejectPrompt] = useState<Subscription | null>(null);
 
@@ -80,6 +81,8 @@ export function PendingClaimsSection({ tenantId, onToast }: { tenantId: string; 
             const declared = c.declaredAmountFcfa;
             const amount = declared ?? expected;
             const mismatch = declared != null && expected != null && declared !== expected;
+            const plan = plans?.find(pl => pl.id === c.planId);
+            const typeLabel = planTypeLabel(plan, c.sessionsLimit);
             return (
               <div key={c.id} className="px-5 py-4">
                 <div className="flex items-start justify-between gap-3">
@@ -87,7 +90,7 @@ export function PendingClaimsSection({ tenantId, onToast }: { tenantId: string; 
                     <Avatar name={c.clientName ?? '?'} size="sm" />
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-white truncate">{c.clientName ?? c.clientId}</p>
-                      <p className="text-xs text-white/40">{c.planName ?? '—'}</p>
+                      <p className="text-xs text-white/40">{c.planName ?? '—'}{typeLabel ? ` · ${typeLabel}` : ''}</p>
                     </div>
                   </div>
                   <Badge variant="warning" className="flex-shrink-0">{REQUEST_LABELS[c.requestType ?? 'NEW']}</Badge>

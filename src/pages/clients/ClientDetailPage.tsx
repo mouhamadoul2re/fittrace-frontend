@@ -4,10 +4,11 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, Edit, UserX, UserCheck, Mail, Phone, Calendar, Clock,
   CheckCircle2, XCircle, CreditCard, Plus, History, LogOut, Scale, Percent, Trash2, Flame,
-  UserCog, MessageSquareText, Wallet, Camera,
+  UserCog, MessageSquareText, Wallet, Camera, Tag,
 } from 'lucide-react';
 import { useAuthStore } from '../../store/auth.store';
 import { resolveLogoUrl } from '../../lib/media';
+import { planTypeLabel } from '../../lib/plan';
 import { Card } from '../../components/ui/Card';
 import { Badge, statusVariant } from '../../components/ui/Badge';
 import { Avatar } from '../../components/ui/Avatar';
@@ -440,6 +441,14 @@ export default function ClientDetailPage() {
           throw err;
         }),
     enabled: !!id && !!tenantId,
+  });
+
+  const { data: plans } = useQuery({
+    queryKey: ['plans', tenantId, 'active'],
+    queryFn: () =>
+      api.get<SubscriptionPlan[]>(`/subscriptions/api/v1/tenants/${tenantId}/plans?activeOnly=true`)
+        .then(r => r.data),
+    enabled: !!tenantId,
   });
 
   const { data: subHistory } = useQuery({
@@ -932,17 +941,25 @@ export default function ClientDetailPage() {
             <Badge variant="default">{subHistory.length}</Badge>
           </div>
           <div className="divide-y divide-[var(--border)]">
-            {subHistory.map(s => (
+            {[...subHistory].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(s => {
+              const plan = plans?.find(pl => pl.id === s.planId);
+              const typeLabel = planTypeLabel(plan, s.sessionsLimit);
+              return (
               <div key={s.id} className="px-5 py-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <CreditCard size={14} className="text-[var(--text-3)] flex-shrink-0" />
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[var(--text)]">{s.planName ?? '—'}</p>
+                      <p className="text-sm font-semibold text-[var(--text)]">
+                        {s.planName ?? '—'}{typeLabel ? ` · ${typeLabel}` : ''}
+                      </p>
                       <p className="text-xs text-[var(--text-3)]">
-                        {s.startDate ? new Date(s.startDate).toLocaleDateString('fr-FR') : '—'}
-                        {' → '}
-                        {s.endDate ? new Date(s.endDate).toLocaleDateString('fr-FR') : '—'}
+                        {s.startDate && s.endDate ? (
+                          <>{new Date(s.startDate).toLocaleDateString('fr-FR')} → {new Date(s.endDate).toLocaleDateString('fr-FR')}</>
+                        ) : (
+                          <>Demandé le {new Date(s.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}</>
+                        )}
+                        {s.sessionsLimit != null && ` · ${s.sessionsUsed}/${s.sessionsLimit} séances`}
                       </p>
                     </div>
                   </div>
@@ -974,8 +991,14 @@ export default function ClientDetailPage() {
                     <MessageSquareText size={10} className="mt-0.5 flex-shrink-0" /> {s.paymentNote}
                   </p>
                 )}
+                {s.decisionReason && (
+                  <p className="flex items-start gap-1 text-[11px] text-[var(--text-3)] mt-1 pl-[26px]">
+                    <Tag size={10} className="mt-0.5 flex-shrink-0" /> Motif : {s.decisionReason}
+                  </p>
+                )}
               </div>
-            ))}
+              );
+            })}
           </div>
         </Card>
       )}

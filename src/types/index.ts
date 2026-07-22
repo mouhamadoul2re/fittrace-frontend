@@ -207,6 +207,8 @@ export interface Payment {
   createdAt: string;
   /** Motif donné par le propriétaire/staff à la confirmation ou au refus manuel. */
   reason?: string;
+  /** Pour un plan à la séance : nombre de séances achetées. Absent pour un plan à prix fixe. */
+  sessionsQuantity?: number;
 }
 
 export interface AuditLog {

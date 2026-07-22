@@ -2,8 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Wallet, ExternalLink, Smartphone, CreditCard, CheckCircle2, Clock, XCircle, Receipt, HandCoins, MessageSquareText, Calendar, UserCog } from 'lucide-react';
 import { useAuthStore } from '../../store/auth.store';
 import { Spinner } from '../../components/ui/Spinner';
+import { planTypeLabel } from '../../lib/plan';
 import api from '../../lib/api';
-import type { Client, Payment, Subscription } from '../../types';
+import type { Client, Payment, Subscription, SubscriptionPlan } from '../../types';
 
 const PROVIDERS: Record<string, { label: string; color: string; bg: string; icon: React.ReactNode }> = {
   WAVE: { label: 'Wave', color: '#22d3ee', bg: 'rgba(34,211,238,0.12)', icon: <Smartphone size={16} /> },
@@ -61,6 +62,14 @@ export default function MyPaymentsPage() {
         .then(r => r.data),
     enabled: !!clientId && !!tenantId,
     retry: false,
+  });
+
+  const { data: plans } = useQuery<SubscriptionPlan[]>({
+    queryKey: ['plans', tenantId, 'active'],
+    queryFn: () =>
+      api.get<SubscriptionPlan[]>(`/subscriptions/api/v1/tenants/${tenantId}/plans?activeOnly=true`)
+        .then(r => r.data),
+    enabled: !!tenantId,
   });
 
   const isLoading = loadingPayments || loadingHistory;
@@ -147,6 +156,8 @@ export default function MyPaymentsPage() {
                   const p = e.payment;
                   const provider = PROVIDERS[p.provider] ?? { label: p.provider, color: 'var(--text-3)', bg: 'rgba(var(--ink-rgb),0.06)', icon: <Wallet size={16} /> };
                   const status = STATUS_CONFIG[p.status] ?? { label: p.status, color: 'var(--text-3)', bg: 'rgba(var(--ink-rgb),0.06)', icon: null };
+                  const plan = plans?.find(pl => pl.id === p.planId);
+                  const typeLabel = planTypeLabel(plan, p.sessionsQuantity);
                   return (
                     <div key={`g-${e.id}`} className="flex items-start gap-4 px-5 py-4">
                       <div className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: provider.bg, color: provider.color }}>
@@ -154,7 +165,9 @@ export default function MyPaymentsPage() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-sm font-bold truncate" style={{ color: 'var(--text)' }}>{p.planName ?? 'Abonnement'}</p>
+                          <p className="text-sm font-bold truncate" style={{ color: 'var(--text)' }}>
+                            {p.planName ?? 'Abonnement'}{typeLabel && <span className="font-normal" style={{ color: 'var(--text-3)' }}> · {typeLabel}</span>}
+                          </p>
                           <p className="text-sm font-black flex-shrink-0" style={{ color: 'var(--text)' }}>
                             {p.amountFcfa.toLocaleString('fr-FR')} <span className="text-[10px] font-bold" style={{ color: 'var(--text-3)' }}>FCFA</span>
                           </p>
@@ -208,6 +221,8 @@ export default function MyPaymentsPage() {
                   : s.status === 'CANCELLED'
                     ? { label: 'Refusé / résilié', color: '#f87171', bg: 'rgba(248,113,113,0.12)', icon: <XCircle size={12} /> }
                     : STATUS_CONFIG.COMPLETED;
+                const plan = plans?.find(pl => pl.id === s.planId);
+                const typeLabel = planTypeLabel(plan, s.sessionsLimit);
                 return (
                   <div key={`m-${e.id}`} className="flex items-start gap-4 px-5 py-4">
                     <div className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: MANUAL_PROVIDER.bg, color: MANUAL_PROVIDER.color }}>
@@ -215,7 +230,9 @@ export default function MyPaymentsPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-bold truncate" style={{ color: 'var(--text)' }}>{s.planName ?? 'Abonnement'}</p>
+                        <p className="text-sm font-bold truncate" style={{ color: 'var(--text)' }}>
+                          {s.planName ?? 'Abonnement'}{typeLabel && <span className="font-normal" style={{ color: 'var(--text-3)' }}> · {typeLabel}</span>}
+                        </p>
                         <p className="text-sm font-black flex-shrink-0" style={{ color: 'var(--text)' }}>
                           {e.amount.toLocaleString('fr-FR')} <span className="text-[10px] font-bold" style={{ color: 'var(--text-3)' }}>FCFA</span>
                         </p>
