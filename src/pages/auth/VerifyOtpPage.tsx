@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Mail, RefreshCw, Dumbbell } from 'lucide-react';
+import { Mail, MessageSquare, RefreshCw, Dumbbell } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { useAuthStore } from '../../store/auth.store';
 import { userFromToken } from '../../store/auth.store';
@@ -135,7 +135,7 @@ export default function VerifyOtpPage() {
               className="w-16 h-16 rounded-2xl flex items-center justify-center animate-pulse-glow"
               style={{ background: 'rgba(34,211,238,0.12)', border: '1px solid rgba(34,211,238,0.2)' }}
             >
-              <Mail size={28} style={{ color: '#22d3ee' }} />
+              {email ? <Mail size={28} style={{ color: '#22d3ee' }} /> : <MessageSquare size={28} style={{ color: '#22d3ee' }} />}
             </div>
             {/* Ping rings */}
             <div

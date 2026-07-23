@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, Dumbbell, User, Gift } from 'lucide-react';
+import { Lock, Eye, EyeOff, Dumbbell, User, Mail, Gift } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { PhoneInput } from '../../components/ui/PhoneInput';
@@ -9,10 +9,9 @@ import ThemeToggle from '../../components/ThemeToggle';
 import api from '../../lib/api';
 
 export default function RegisterPage() {
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [referralCode, setReferralCode] = useState('');
   const [showPwd, setShowPwd] = useState(false);
@@ -30,22 +29,20 @@ export default function RegisterPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!firstName) { setError('Le prénom est obligatoire.'); return; }
+    if (!name) { setError('Le nom est obligatoire.'); return; }
     if (!phone || !password) { setError('Téléphone et mot de passe obligatoires.'); return; }
-    if (!email) { setError("L'email est obligatoire : c'est là que vous recevrez votre code de vérification."); return; }
     if (password.length < 6) { setError('Le mot de passe doit contenir au moins 6 caractères.'); return; }
     setError('');
     setLoading(true);
     try {
       await api.post('/auth/api/v1/auth/register', {
-        firstName,
-        ...(lastName ? { lastName } : {}),
+        firstName: name,
+        ...(email ? { email } : {}),
         phone,
         password,
-        email,
         ...(tenantId ? { tenantId } : {}),
       });
-      navigate('/verify-otp', { state: { phone, firstName, lastName, email, tenantId, referralCode } });
+      navigate('/verify-otp', { state: { phone, firstName: name, email: email || undefined, tenantId, referralCode } });
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } }).response?.data?.message;
       setError(msg ?? "Erreur lors de l'inscription. Réessayez.");
@@ -55,7 +52,7 @@ export default function RegisterPage() {
   }
 
   const stepsDone = [
-    !!firstName,
+    !!name,
     !!phone,
     !!password,
   ];
@@ -103,22 +100,13 @@ export default function RegisterPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
-            label="Prénom *"
-            type="text"
-            placeholder="Votre prénom"
-            value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
-            leftIcon={<User size={15} />}
-            autoComplete="given-name"
-          />
-          <Input
-            label="Nom (optionnel)"
+            label="Nom *"
             type="text"
             placeholder="Votre nom"
-            value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
             leftIcon={<User size={15} />}
-            autoComplete="family-name"
+            autoComplete="name"
           />
           <PhoneInput
             label="Téléphone *"
@@ -128,14 +116,14 @@ export default function RegisterPage() {
             autoComplete="tel"
           />
           <Input
-            label="Email *"
+            label="Email"
             type="email"
             placeholder="vous@exemple.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             leftIcon={<Mail size={15} />}
             autoComplete="email"
-            hint="Votre code de vérification sera envoyé à cette adresse."
+            hint="Le code de vérification part aussi par email si renseigné — utile tant que le SMS n'arrive pas toujours."
           />
           <Input
             label="Mot de passe *"

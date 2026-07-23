@@ -5,7 +5,8 @@ import {
   LayoutDashboard, Users, CreditCard, QrCode, DollarSign,
   User, Building2, BarChart3, LogOut, Dumbbell, Bell,
   Wallet, ChevronDown, PanelLeftClose, PanelLeftOpen,
-  Sun, Moon, Search, Calendar, Clock, AlertTriangle, BellOff, Scale, Inbox, UserPlus,
+  Sun, Moon, Calendar, Clock, AlertTriangle, BellOff, Scale, Inbox,
+  Home, Flame,
 } from 'lucide-react';
 import { useThemeStore } from '../store/theme.store';
 import { useAuthStore } from '../store/auth.store';
@@ -122,12 +123,14 @@ function navGroups(role: string, disabledFeatures: Set<string> = new Set()): Gro
   ]);
 
   // Groupé (au lieu d'une seule liste plate de 7 items) pour que la sidebar client ait la même
-  // lisibilité que celle du propriétaire : un point d'entrée ("Mon abonnement"), ce qu'on utilise à
-  // chaque visite à la salle, puis le compte — "Rejoindre une salle" isolé à part, car c'est une
-  // action ponctuelle qui n'a rien à faire mélangée aux usages quotidiens.
+  // lisibilité que celle du propriétaire : un point d'entrée quotidien (Accueil), le détail
+  // d'abonnement juste en dessous, ce qu'on utilise à chaque visite à la salle, puis le compte.
+  // "Rejoindre une salle" a migré dans le profil (constat n°6 de la maquette) — action ponctuelle
+  // qui n'a rien à faire mélangée aux usages quotidiens de la nav.
   if (role === 'CLIENT') return filterGroups([
     { items: [
-      { to: '/subscriptions/my', label: 'Mon abonnement',    icon: <CreditCard size={17} />, end: true },
+      { to: '/home',              label: 'Accueil',           icon: <Home       size={17} />, end: true },
+      { to: '/subscriptions/my',  label: 'Mon abonnement',    icon: <CreditCard size={17} />, end: true },
     ]},
     { label: 'Ma salle', items: [
       { to: '/client/qr',        label: 'Mon badge',         icon: <QrCode     size={17} />, featureKey: 'client_qr' },
@@ -137,7 +140,6 @@ function navGroups(role: string, disabledFeatures: Set<string> = new Set()): Gro
     { label: 'Compte', items: [
       { to: '/client/payments',  label: 'Mes paiements',     icon: <Wallet     size={17} />, featureKey: 'payments' },
       { to: '/profile',          label: 'Mon profil',         icon: <User      size={17} />, end: true },
-      { action: 'search-gym',    label: 'Rejoindre une salle', icon: <Search    size={17} />, featureKey: 'search_gym' },
     ]},
   ]);
 
@@ -174,16 +176,18 @@ function mobileItems(role: string, disabledFeatures: Set<string> = new Set()): I
     { to: '/profile',          label: 'Profil',   icon: <User   size={20} />, end: true },
   ].filter(keep);
   if (role === 'CLIENT') return [
-    { to: '/subscriptions/my', label: 'Accueil', icon: <CreditCard size={20} /> },
-    { to: '/client/classes',   label: 'Cours',      icon: <Calendar  size={20} />, featureKey: 'classes' },
-    { to: '/client/qr',        label: 'Badge',      icon: <QrCode    size={20} />, featureKey: 'client_qr' },
-    { action: 'search-gym',    label: 'Salle',      icon: <Search    size={20} />, featureKey: 'search_gym' },
-    { to: '/profile',          label: 'Profil',     icon: <User      size={20} />, end: true },
+    { to: '/home',              label: 'Accueil', icon: <Home     size={20} /> },
+    { to: '/client/classes',    label: 'Cours',   icon: <Calendar size={20} />, featureKey: 'classes' },
+    { to: '/client/qr',         label: 'Badge',   icon: <QrCode   size={20} />, featureKey: 'client_qr' },
+    { to: '/client/progress',   label: 'Séries',  icon: <Flame    size={20} />, featureKey: 'progress' },
+    { to: '/profile',           label: 'Profil',  icon: <User     size={20} />, end: true },
   ].filter(keep);
   return navGroups(role, disabledFeatures).flatMap(g => g.items);
 }
 
 function pageTitle(path: string) {
+  if (path === '/home')                  return 'Accueil';
+  if (path === '/profile/referral')      return 'Parrainage';
   if (path === '/dashboard')             return 'Dashboard';
   if (path === '/clients/new')           return 'Nouveau client';
   if (/\/clients\/.+\/edit/.test(path))  return 'Modifier client';
@@ -338,13 +342,6 @@ export default function AppLayout() {
   const isClient = user?.role === 'CLIENT';
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
 
-  // CLIENT sans salle → rediriger vers search-gym (sauf profil)
-  useEffect(() => {
-    if (isClient && !user?.tenantId && location.pathname !== '/profile') {
-      navigate('/search-gym', { replace: true });
-    }
-  }, [isClient, user?.tenantId, location.pathname, navigate]);
-
   // AppLayout ne se démonte pas entre deux pages (seul l'Outlet change) : une modale ouverte
   // (scanner QR, recherche de salle...) restait donc affichée par-dessus la nouvelle page si on
   // changeait d'onglet sans la fermer d'abord — d'où la superposition. On la ferme au changement de route.
@@ -364,13 +361,6 @@ export default function AppLayout() {
   const { data: pendingClaims } = useQuery<SubscriptionLite[]>({
     queryKey: ['pending-claims', user?.tenantId],
     queryFn: () => api.get<SubscriptionLite[]>(`/subscriptions/api/v1/subscriptions/pending-claims?tenantId=${user?.tenantId}`).then(r => r.data),
-    enabled: isOwner && !!user?.tenantId,
-    staleTime: 60 * 1000,
-  });
-
-  const { data: joinRequests } = useQuery<ClientLite[]>({
-    queryKey: ['join-requests', user?.tenantId],
-    queryFn: () => api.get<ClientLite[]>(`/clients/api/v1/tenants/${user?.tenantId}/clients?status=JOIN_REQUESTED`).then(r => r.data),
     enabled: isOwner && !!user?.tenantId,
     staleTime: 60 * 1000,
   });
@@ -477,13 +467,6 @@ export default function AppLayout() {
         to: '/requests',
       });
     }
-    if (joinRequests && joinRequests.length > 0) {
-      notifications.push({
-        id: 'join-requests', icon: <UserPlus size={14} />, color: '#22d3ee',
-        text: `${joinRequests.length} demande${joinRequests.length > 1 ? 's' : ''} d'adhésion en attente`,
-        to: '/requests',
-      });
-    }
     if (leaveRequests && leaveRequests.length > 0) {
       notifications.push({
         id: 'leave-requests', icon: <LogOut size={14} />, color: '#a78bfa',
@@ -538,7 +521,7 @@ export default function AppLayout() {
   }
 
   const disabledFeatures = new Set(tenant?.disabledFeatures ?? []);
-  const requestsBadge = (joinRequests?.length ?? 0) + (leaveRequests?.length ?? 0) + (pendingClaims?.length ?? 0) + pendingPayments.length;
+  const requestsBadge = (leaveRequests?.length ?? 0) + (pendingClaims?.length ?? 0) + pendingPayments.length;
   const groups = navGroups(user?.role ?? '', disabledFeatures).map(g => ({
     ...g,
     items: g.items.map(item => {
@@ -827,8 +810,11 @@ export default function AppLayout() {
       </div>
 
       {/* ══ Mobile bottom tab ══ */}
+      {/* Chaque onglet occupe une part égale de la largeur (flex-1) au lieu de sa taille naturelle
+          espacée par justify-around — sans ça la barre garde des espaces morts entre les icônes au
+          lieu d'être remplie d'un bord à l'autre. */}
       <nav
-        className="app-sidebar md:hidden fixed bottom-0 left-0 right-0 flex items-center justify-around px-1 z-50"
+        className="app-sidebar md:hidden fixed bottom-0 left-0 right-0 flex items-stretch px-1 z-50"
         style={{
           height: '60px',
           background: 'rgba(3,4,7,0.97)',
@@ -842,7 +828,7 @@ export default function AppLayout() {
             <button
               key={item.action}
               onClick={() => setActiveModal(item.action!)}
-              className="flex flex-col items-center gap-0.5 px-1.5 py-1.5 rounded-xl transition-all duration-150 text-white/30 hover:text-[#22d3ee]"
+              className="flex-1 flex flex-col items-center justify-center gap-0.5 rounded-xl transition-all duration-150 text-white/30 hover:text-[#22d3ee]"
             >
               {item.icon}
               <span className="text-[9px] font-bold uppercase tracking-wide">{item.label}</span>
@@ -853,7 +839,7 @@ export default function AppLayout() {
               to={item.to!}
               end={item.end}
               className={({ isActive }) => [
-                'flex flex-col items-center gap-0.5 px-1.5 py-1.5 rounded-xl transition-all duration-150',
+                'flex-1 flex flex-col items-center justify-center gap-0.5 rounded-xl transition-all duration-150',
                 isActive ? 'text-[#22d3ee] bg-[rgba(34,211,238,0.08)]' : 'text-white/30 hover:text-white/60',
               ].join(' ')}
             >
