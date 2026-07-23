@@ -117,17 +117,17 @@ export default function SearchGymModal({ onClose }: Props) {
         {/* Succès */}
         {joined && selected && (
           <div className="m-5 rounded-2xl overflow-hidden"
-            style={{ border: '1px solid rgba(251,146,60,0.2)' }}>
+            style={{ border: '1px solid rgba(74,222,128,0.2)' }}>
             <div className="p-5 text-center"
-              style={{ background: 'rgba(251,146,60,0.08)' }}>
-              <Clock3 size={40} className="mx-auto mb-3" style={{ color: '#fb923c' }} />
-              <p className="font-bold text-white">Demande envoyée à</p>
-              <p className="text-lg font-black mt-0.5" style={{ color: '#fb923c' }}>
+              style={{ background: 'rgba(74,222,128,0.08)' }}>
+              <CheckCircle2 size={40} className="mx-auto mb-3" style={{ color: '#4ade80' }} />
+              <p className="font-bold text-white">Bienvenue chez</p>
+              <p className="text-lg font-black mt-0.5" style={{ color: '#4ade80' }}>
                 {selected.name}
               </p>
             </div>
             <div className="px-5 py-4 space-y-2"
-              style={{ borderTop: '1px solid rgba(251,146,60,0.15)', background: 'rgba(251,146,60,0.04)' }}>
+              style={{ borderTop: '1px solid rgba(74,222,128,0.15)', background: 'rgba(74,222,128,0.04)' }}>
               {selected.openingHours && (
                 <div className="flex items-center gap-2 text-xs" style={{ color: 'rgba(var(--ink-rgb),0.6)' }}>
                   <Clock3 size={12} /> Horaires : {selected.openingHours}
@@ -144,18 +144,15 @@ export default function SearchGymModal({ onClose }: Props) {
                 </p>
               )}
               <p className="text-xs pt-1" style={{ color: 'rgba(var(--ink-rgb),0.4)' }}>
-                Votre demande est en attente de validation par la salle. Vous serez averti dès qu'elle sera traitée.
+                Choisissez votre formule pour commencer.
               </p>
             </div>
-            <div className="flex gap-2 p-4" style={{ borderTop: '1px solid rgba(251,146,60,0.12)' }}>
-              <button onClick={onClose} className="btn-secondary flex-1 py-2.5 text-sm">
-                Fermer
-              </button>
+            <div className="flex gap-2 p-4" style={{ borderTop: '1px solid rgba(74,222,128,0.12)' }}>
               <button
-                onClick={() => { onClose(); navigate('/subscriptions/my'); }}
+                onClick={() => { onClose(); navigate('/home'); }}
                 className="btn-primary flex-1 py-2.5 text-sm"
               >
-                Voir mon statut
+                Continuer
               </button>
             </div>
           </div>

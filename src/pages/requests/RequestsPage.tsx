@@ -6,7 +6,6 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import api from '../../lib/api';
 import type { Client, Subscription, SubscriptionPlan } from '../../types';
-import { JoinRequestsSection } from './JoinRequestsSection';
 import { LeaveRequestsSection } from './LeaveRequestsSection';
 import { PendingClaimsSection } from './PendingClaimsSection';
 import { PendingPaymentsSection } from './PendingPaymentsSection';
@@ -38,12 +37,6 @@ export default function RequestsPage() {
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => setToast({ msg, type });
 
-  const { data: joinRequests } = useQuery({
-    queryKey: ['join-requests', tenantId],
-    queryFn: () => api.get<Client[]>(`/clients/api/v1/tenants/${tenantId}/clients?status=JOIN_REQUESTED`).then(r => r.data),
-    enabled: !!tenantId,
-  });
-
   const { data: leaveRequests } = useQuery({
     queryKey: ['leave-requests', tenantId],
     queryFn: () => api.get<Client[]>(`/clients/api/v1/tenants/${tenantId}/clients?status=LEAVE_REQUESTED`).then(r => r.data),
@@ -71,7 +64,7 @@ export default function RequestsPage() {
     enabled: !!tenantId,
   });
 
-  const totalPending = (joinRequests?.length ?? 0) + (leaveRequests?.length ?? 0) + (pendingClaims?.length ?? 0) + pendingPaymentsCount;
+  const totalPending = (leaveRequests?.length ?? 0) + (pendingClaims?.length ?? 0) + pendingPaymentsCount;
 
   return (
     <div className="space-y-5">
@@ -79,7 +72,6 @@ export default function RequestsPage() {
 
       <PageHeader title="Demandes" subtitle="Demandes de vos clients en attente de votre validation" />
 
-      <JoinRequestsSection tenantId={tenantId} onToast={showToast} />
       <PendingPaymentsSection tenantId={tenantId} onToast={showToast} plans={plans} />
       <LeaveRequestsSection tenantId={tenantId} onToast={showToast} />
       <PendingClaimsSection tenantId={tenantId} onToast={showToast} plans={plans} />

@@ -261,14 +261,14 @@ export default function SearchGymPage() {
         {/* Success */}
         {joined && (
           <div className="p-6 rounded-2xl text-center scale-in"
-            style={{ background: 'rgba(251,146,60,0.08)', border: '1px solid rgba(251,146,60,0.2)' }}>
-            <Clock3 size={36} className="mx-auto mb-3" style={{ color: '#fb923c' }} />
-            <p className="font-bold text-white mb-1">Demande envoyée à {gym?.name}</p>
+            style={{ background: 'rgba(74,222,128,0.08)', border: '1px solid rgba(74,222,128,0.2)' }}>
+            <CheckCircle2 size={36} className="mx-auto mb-3" style={{ color: '#4ade80' }} />
+            <p className="font-bold text-white mb-1">Bienvenue chez {gym?.name}</p>
             <p className="text-xs mb-4" style={{ color: 'rgba(var(--ink-rgb),0.45)' }}>
-              Votre adhésion est en attente de validation par la salle.
+              Vous avez rejoint la salle. Choisissez votre formule pour commencer.
             </p>
-            <button onClick={() => navigate('/subscriptions/my')} className="btn-primary px-6 py-2.5 text-sm">
-              Voir mon statut
+            <button onClick={() => navigate('/home')} className="btn-primary px-6 py-2.5 text-sm">
+              Continuer
             </button>
           </div>
         )}

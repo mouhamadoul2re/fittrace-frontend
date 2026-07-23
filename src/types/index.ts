@@ -36,9 +36,9 @@ export interface Client {
   phone: string;
   email?: string;
   photoUrl?: string;
-  status: 'ACTIVE' | 'SUSPENDED' | 'JOIN_REQUESTED' | 'LEAVE_REQUESTED' | 'DELETED';
+  status: 'ACTIVE' | 'SUSPENDED' | 'LEAVE_REQUESTED' | 'DELETED';
   referralCode?: string;
-  /** Motif donné par le propriétaire à la dernière décision (adhésion ou départ validé/refusé). */
+  /** Motif donné par le propriétaire à la dernière décision (départ validé/refusé). */
   lastDecisionReason?: string;
   createdAt: string;
 }

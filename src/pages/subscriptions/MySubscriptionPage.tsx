@@ -282,7 +282,7 @@ function HistoryRow({ sub, accent, isLast }: { sub: Subscription; accent: string
 
 /* ─── Page principale ──────────────────────────────────────── */
 export default function MySubscriptionPage() {
-  const { user, refreshSession } = useAuthStore();
+  const { user } = useAuthStore();
   const qc = useQueryClient();
   const tenantId = user?.tenantId ?? '';
   const [showSearch, setShowSearch] = useState(false);
@@ -319,14 +319,6 @@ export default function MySubscriptionPage() {
         email: user?.email,
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['my-client-profile'] }),
-  });
-
-  const cancelJoinMutation = useMutation({
-    mutationFn: () => api.patch(`/clients/api/v1/clients/${clientProfile!.id}/join/cancel?tenantId=${tenantId}`),
-    onSuccess: async () => {
-      qc.invalidateQueries({ queryKey: ['my-client-profile'] });
-      await refreshSession();
-    },
   });
 
   function invalidate() {
@@ -578,39 +570,6 @@ export default function MySubscriptionPage() {
             className="btn-primary px-6 py-2.5 text-sm"
           >
             {repairClientMutation.isPending ? 'Réparation…' : 'Réparer mon profil'}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  /* ── Adhésion en attente de validation par le propriétaire ── */
-  if (tenantId && !gymNotFound && clientProfileFetched && clientProfile?.status === 'JOIN_REQUESTED') {
-    return (
-      <div className="animate-in max-w-lg">
-        <h1 className="text-2xl font-bold mb-2" style={{ color: 'var(--text)' }}>Mon espace</h1>
-        <div className="glass-card rounded-[24px] p-8 text-center" style={{ borderColor: 'rgba(251,146,60,0.25)' }}>
-          <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
-            style={{ background: 'rgba(251,146,60,0.1)' }}>
-            <Clock3 size={28} style={{ color: '#fb923c' }} />
-          </div>
-          <h2 className="text-base font-bold mb-2" style={{ color: 'var(--text)' }}>
-            Demande d'adhésion envoyée
-          </h2>
-          <p className="text-sm mb-5" style={{ color: 'var(--text-2)' }}>
-            En attente de validation par {gym?.name ?? 'la salle'}. Vous serez averti dès qu'elle sera traitée.
-          </p>
-          {cancelJoinMutation.isError && (
-            <p className="text-xs mb-4" style={{ color: '#f87171' }}>
-              L'annulation a échoué. Réessayez ou contactez le support.
-            </p>
-          )}
-          <button
-            onClick={() => cancelJoinMutation.mutate()}
-            disabled={cancelJoinMutation.isPending}
-            className="btn-secondary px-6 py-2.5 text-sm"
-          >
-            {cancelJoinMutation.isPending ? 'Annulation…' : 'Annuler ma demande'}
           </button>
         </div>
       </div>
