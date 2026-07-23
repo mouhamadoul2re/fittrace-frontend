@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import QRCode from 'qrcode';
 import { QrCode, User, Dumbbell, Fingerprint, CheckCircle2, XCircle, History, UserCog, ScanLine } from 'lucide-react';
 import { useAuthStore } from '../../store/auth.store';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -13,6 +14,15 @@ interface CheckinResult extends CheckInResponse {
   timestamp: Date;
 }
 
+interface QrTokenResponse {
+  token: string;
+  expiresIn: number;
+}
+
+/** Renouvelé un peu avant l'expiration réelle (~60s côté serveur) pour ne jamais présenter un
+ * code déjà expiré au moment où le staff scanne. */
+const REFRESH_MARGIN_SECONDS = 15;
+
 export default function MyQrPage() {
   const { user } = useAuthStore();
   const tenantId = user?.tenantId ?? '';
@@ -20,6 +30,8 @@ export default function MyQrPage() {
   const [checkinResult, setCheckinResult] = useState<CheckinResult | null>(null);
   const [checkinError, setCheckinError] = useState('');
   const [showScanner, setShowScanner] = useState(false);
+  const [countdown, setCountdown] = useState(0);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const { data: clientProfile, isLoading } = useQuery<Client>({
     queryKey: ['my-client-profile', user?.id, tenantId],
@@ -36,6 +48,46 @@ export default function MyQrPage() {
     enabled: !!tenantId,
   });
 
+  /* Jeton QR signé, courte expiration (~60s), généré côté serveur sans appel à un service tiers —
+     remplace l'ancien QR encodant directement l'ID client brut via qrserver.com. */
+  const { data: qrToken, refetch: refetchQrToken } = useQuery<QrTokenResponse>({
+    queryKey: ['qr-token', clientProfile?.id],
+    queryFn: () => api.get<QrTokenResponse>('/checkins/api/v1/checkins/qr-token').then(r => r.data),
+    enabled: !!clientProfile?.id,
+    refetchInterval: false,
+    staleTime: 0,
+  });
+
+  // Renouvelle automatiquement avant expiration, et fait défiler le compte à rebours affiché.
+  useEffect(() => {
+    if (!qrToken) return;
+    setCountdown(qrToken.expiresIn);
+    const tick = setInterval(() => {
+      setCountdown((c) => {
+        if (c <= 1) {
+          clearInterval(tick);
+          return 0;
+        }
+        return c - 1;
+      });
+    }, 1000);
+    const refresh = setTimeout(
+      () => refetchQrToken(),
+      Math.max((qrToken.expiresIn - REFRESH_MARGIN_SECONDS) * 1000, 1000)
+    );
+    return () => { clearInterval(tick); clearTimeout(refresh); };
+  }, [qrToken, refetchQrToken]);
+
+  // Encode le jeton (pas l'ID client) en QR localement, sans aucun appel réseau à un service tiers.
+  useEffect(() => {
+    if (!qrToken?.token || !canvasRef.current) return;
+    QRCode.toCanvas(canvasRef.current, qrToken.token, {
+      width: 220,
+      margin: 1,
+      color: { dark: '#22d3ee', light: '#030407' },
+    }).catch(() => {});
+  }, [qrToken]);
+
   /* Historique de mes visites (badges) dans cette salle. */
   const { data: visits, isLoading: loadingVisits } = useQuery<CheckInResponse[]>({
     queryKey: ['my-checkins', clientProfile?.id, tenantId],
@@ -47,15 +99,10 @@ export default function MyQrPage() {
     ? `${clientProfile.firstName ?? ''} ${clientProfile.lastName ?? ''}`.trim()
     : user?.email ?? user?.phone ?? '';
 
-  const qrUrl = clientProfile?.id
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(clientProfile.id)}&bgcolor=030407&color=22d3ee&format=png`
-    : '';
-
   const checkinMutation = useMutation({
     mutationFn: () =>
       api.post<CheckInResponse>('/checkins/api/v1/checkins', {
-        clientId: clientProfile!.id,
-        tenantId,
+        token: qrToken?.token,
       }).then(r => r.data),
     onSuccess: (data) => {
       setCheckinResult({ ...data, timestamp: new Date() });
@@ -66,6 +113,7 @@ export default function MyQrPage() {
       qc.invalidateQueries({ queryKey: ['client-streak', clientProfile!.id, tenantId] });
       qc.invalidateQueries({ queryKey: ['week-activity', tenantId] });
       qc.invalidateQueries({ queryKey: ['peak-hours', tenantId] });
+      refetchQrToken();
     },
     onError: (err: any) => {
       setCheckinResult(null);
@@ -156,21 +204,28 @@ export default function MyQrPage() {
         ) : clientProfile ? (
           <div className="flex flex-col items-center">
             <div
-              className="rounded-2xl p-4 mb-5"
+              className="rounded-2xl p-4 mb-3 relative"
               style={{
                 background: 'rgba(34,211,238,0.05)',
                 border: '1px solid rgba(34,211,238,0.15)',
+                width: 220 + 32,
+                height: 220 + 32,
               }}
             >
-              <img
-                src={qrUrl}
-                alt="Mon QR Code"
-                width={220}
-                height={220}
-                className="rounded-xl"
-                style={{ imageRendering: 'pixelated' }}
-              />
+              {qrToken?.token ? (
+                <canvas ref={canvasRef} className="rounded-xl" />
+              ) : (
+                <div className="w-[220px] h-[220px] flex items-center justify-center">
+                  <Spinner size="lg" className="text-[#22d3ee]" />
+                </div>
+              )}
             </div>
+
+            {qrToken?.token && (
+              <p className="text-xs mb-3" style={{ color: 'rgba(var(--ink-rgb),0.4)' }}>
+                Renouvelé dans <span className="font-mono font-bold" style={{ color: '#22d3ee' }}>{countdown}s</span>
+              </p>
+            )}
 
             <div className="flex items-center gap-2 mb-1">
               <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
@@ -187,21 +242,9 @@ export default function MyQrPage() {
               </div>
             )}
 
-            <div
-              className="w-full rounded-xl px-4 py-3"
-              style={{ background: 'rgba(var(--ink-rgb),0.04)', border: '1px solid rgba(var(--ink-rgb),0.08)' }}
-            >
-              <p className="text-[9px] font-bold uppercase tracking-widest mb-1" style={{ color: 'rgba(var(--ink-rgb),0.3)' }}>
-                Identifiant membre
-              </p>
-              <code className="text-xs font-mono break-all" style={{ color: '#22d3ee' }}>
-                {clientProfile.id}
-              </code>
-            </div>
-
             <button
               onClick={() => checkinMutation.mutate()}
-              disabled={checkinMutation.isPending}
+              disabled={checkinMutation.isPending || !qrToken?.token}
               className="w-full mt-4 py-3 text-sm font-bold rounded-xl flex items-center justify-center gap-2 transition-all duration-150"
               style={{ background: 'linear-gradient(135deg,#22d3ee,#0ea5e9)', color: '#030407' }}
             >

@@ -11,6 +11,14 @@ import type { Client, ClassOccurrence, ClassBooking, BookingResult } from '../..
 
 const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 
+interface WaitlistEntry {
+  classId: string;
+  className: string;
+  sessionDate: string;
+  position: number;
+  createdAt: string;
+}
+
 // ── Toast ────────────────────────────────────────────────────────────────────
 function Toast({ msg, type, onDone }: { msg: string; type: 'success' | 'error'; onDone: () => void }) {
   useEffect(() => {
@@ -70,9 +78,19 @@ export default function BookClassPage() {
     enabled: !!clientId,
   });
 
+  // Position en liste d'attente, disponible en continu (pas seulement au moment de la réservation
+  // via le toast ci-dessous, qui reste comme confirmation immédiate) — affichée en badge persistant
+  // sur la carte du cours.
+  const { data: myWaitlist = [] } = useQuery({
+    queryKey: ['my-waitlist', clientId],
+    queryFn: () => api.get<WaitlistEntry[]>(`/schedule/api/v1/waitlist/my?clientId=${clientId}`).then(r => r.data),
+    enabled: !!clientId,
+  });
+
   function invalidate() {
     qc.invalidateQueries({ queryKey: ['class-occurrences'] });
     qc.invalidateQueries({ queryKey: ['my-bookings'] });
+    qc.invalidateQueries({ queryKey: ['my-waitlist'] });
   }
 
   const bookMutation = useMutation({
@@ -104,6 +122,10 @@ export default function BookClassPage() {
 
   function myBookingFor(classId: string, sessionDate: string) {
     return myBookings.find(b => b.classId === classId && b.sessionDate === sessionDate && b.status === 'BOOKED');
+  }
+
+  function myWaitlistFor(classId: string, sessionDate: string) {
+    return myWaitlist.find(w => w.classId === classId && w.sessionDate === sessionDate);
   }
 
   const grouped = (occurrences ?? []).reduce<Record<string, ClassOccurrence[]>>((acc, o) => {
@@ -139,6 +161,7 @@ export default function BookClassPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {grouped[date].map(o => {
                     const booking = myBookingFor(o.classId, o.sessionDate);
+                    const waitlistEntry = myWaitlistFor(o.classId, o.sessionDate);
                     const isPending = bookMutation.isPending || cancelMutation.isPending;
                     return (
                       <div key={`${o.classId}-${o.sessionDate}`} className="glass-card overflow-hidden p-4 flex flex-col gap-3">
@@ -153,6 +176,12 @@ export default function BookClassPage() {
                             <span className="flex-shrink-0 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full"
                               style={{ background: 'rgba(74,222,128,0.12)', color: '#4ade80', border: '1px solid rgba(74,222,128,0.25)' }}>
                               Réservé
+                            </span>
+                          )}
+                          {waitlistEntry && (
+                            <span className="flex-shrink-0 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full"
+                              style={{ background: 'rgba(251,146,60,0.12)', color: '#fb923c', border: '1px solid rgba(251,146,60,0.25)' }}>
+                              <Clock3 size={10} /> Toi : position {waitlistEntry.position}
                             </span>
                           )}
                         </div>

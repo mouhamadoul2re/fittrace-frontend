@@ -5,6 +5,9 @@ import AppLayout from './layouts/AppLayout';
 
 // Auth pages
 import LoginPage from './pages/auth/LoginPage';
+import PasswordLoginPage from './pages/auth/PasswordLoginPage';
+import VerifyLoginOtpPage from './pages/auth/VerifyLoginOtpPage';
+import SetupPinPage from './pages/auth/SetupPinPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import VerifyOtpPage from './pages/auth/VerifyOtpPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
@@ -37,18 +40,20 @@ import PaymentCallbackPage  from './pages/payment/PaymentCallbackPage';
 import AdminGymDetailPage   from './pages/admin/AdminGymDetailPage';
 import MyQrPage             from './pages/client/MyQrPage';
 import MyProgressPage       from './pages/client/MyProgressPage';
+import HomePage             from './pages/client/HomePage';
 import MyPaymentsPage       from './pages/payments/MyPaymentsPage';
 import ClassListPage        from './pages/schedule/ClassListPage';
 import BookClassPage        from './pages/schedule/BookClassPage';
 import RequestsPage         from './pages/requests/RequestsPage';
 import ChoosePlanPage       from './pages/onboarding/ChoosePlanPage';
+import ReferralPage         from './pages/profile/ReferralPage';
 
 type Role = 'GYM_OWNER' | 'STAFF' | 'CLIENT' | 'SUPER_ADMIN';
 
 /** Redirige vers la page d'accueil selon le rôle */
 function homeFor(role?: string) {
   if (role === 'SUPER_ADMIN') return '/admin';
-  if (role === 'CLIENT')      return '/subscriptions/my';
+  if (role === 'CLIENT')      return '/home';
   return '/dashboard';
 }
 
@@ -118,12 +123,17 @@ export default function App() {
 
       {/* ── Public ── */}
       <Route path="/login"           element={<GuestRoute><LoginPage /></GuestRoute>} />
+      <Route path="/login/password"  element={<GuestRoute><PasswordLoginPage /></GuestRoute>} />
+      {/* Hors GuestRoute, comme /verify-otp : gèrent un état de connexion transitoire (identifiant
+          déjà soumis, ou tokens déjà en poche juste après l'OTP mais avant la création du PIN). */}
+      <Route path="/login/otp"       element={<VerifyLoginOtpPage />} />
       <Route path="/register"        element={<GuestRoute><RegisterPage /></GuestRoute>} />
       <Route path="/verify-otp"      element={<VerifyOtpPage />} />
       <Route path="/forgot-password" element={<GuestRoute><ForgotPasswordPage /></GuestRoute>} />
 
       {/* ── App (authentifié, plein écran SANS le menu — cf. garde-fou dans AppLayout) ── */}
       <Route path="/choose-plan" element={<ProtectedRoute><RoleRoute roles={['CLIENT']}><ChoosePlanPage /></RoleRoute></ProtectedRoute>} />
+      <Route path="/login/pin/setup" element={<ProtectedRoute><SetupPinPage /></ProtectedRoute>} />
 
       {/* ── App (authentifié + layout) ── */}
       <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
@@ -155,10 +165,12 @@ export default function App() {
         <Route path="/admin/plans"       element={<RoleRoute roles={ADMIN}><AdminPlatformPlansPage /></RoleRoute>} />
 
         {/* CLIENT uniquement */}
+        <Route path="/home"              element={<RoleRoute roles={['CLIENT']}><HomePage /></RoleRoute>} />
         <Route path="/client/qr"         element={<RoleRoute roles={['CLIENT']}><MyQrPage /></RoleRoute>} />
         <Route path="/client/payments"   element={<RoleRoute roles={['CLIENT']}><MyPaymentsPage /></RoleRoute>} />
         <Route path="/client/classes"    element={<RoleRoute roles={['CLIENT']}><BookClassPage /></RoleRoute>} />
         <Route path="/client/progress"   element={<RoleRoute roles={['CLIENT']}><MyProgressPage /></RoleRoute>} />
+        <Route path="/profile/referral"  element={<RoleRoute roles={['CLIENT']}><ReferralPage /></RoleRoute>} />
 
         {/* Tous les rôles authentifiés */}
         <Route path="/subscriptions/my"  element={<RoleRoute roles={ALL}><MySubscriptionPage /></RoleRoute>} />

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { User, Phone, Mail, Lock, Save, Building2, Eye, EyeOff, Gift, Copy, Check, Camera } from 'lucide-react';
+import { User, Phone, Mail, Lock, Save, Building2, Eye, EyeOff, Camera, Gift, Wallet, Scale, KeyRound, Search, LogOut, ChevronRight } from 'lucide-react';
 import { useAuthStore } from '../../store/auth.store';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
@@ -9,15 +10,30 @@ import { PhoneInput } from '../../components/ui/PhoneInput';
 import { Button } from '../../components/ui/Button';
 import { Avatar } from '../../components/ui/Avatar';
 import { Badge } from '../../components/ui/Badge';
-import { EmptyState } from '../../components/ui/EmptyState';
 import { Spinner } from '../../components/ui/Spinner';
+import SearchGymModal from '../../components/SearchGymModal';
 import api from '../../lib/api';
 import { resolveLogoUrl } from '../../lib/media';
 import type { Tenant, Client } from '../../types';
 
+/** Ligne de navigation cliquable — écran 14 de la maquette (profil client). */
+function ProfileRow({ icon, label, danger, onClick }: { icon: React.ReactNode; label: string; danger?: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--surface-2)]"
+    >
+      <span className="flex-shrink-0" style={{ color: danger ? '#f87171' : 'var(--text-2)' }}>{icon}</span>
+      <span className="flex-1 text-sm font-semibold" style={{ color: danger ? '#f87171' : 'var(--text)' }}>{label}</span>
+      <ChevronRight size={16} style={{ color: danger ? '#f87171' : 'var(--text-3)' }} />
+    </button>
+  );
+}
+
 export default function ProfilePage() {
-  const { user, refreshSession } = useAuthStore();
+  const { user, refreshSession, logout } = useAuthStore();
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const isOwner  = user?.role === 'GYM_OWNER';
   const isClient = user?.role === 'CLIENT';
   // Un employé ne gère pas son propre compte (identité, mot de passe) — seul le propriétaire
@@ -25,7 +41,7 @@ export default function ProfilePage() {
   const canEditOwnAccount = user?.role !== 'STAFF';
 
   const tenantId = user?.tenantId ?? '';
-  const [copied, setCopied] = useState(false);
+  const [showSearchGym, setShowSearchGym] = useState(false);
 
   const { data: clientProfile } = useQuery<Client>({
     queryKey: ['my-client-profile', user?.id, tenantId],
@@ -35,11 +51,10 @@ export default function ProfilePage() {
   });
   const myClientId = clientProfile?.id ?? '';
 
-  const { data: referrals } = useQuery<Client[]>({
-    queryKey: ['my-referrals', myClientId],
-    queryFn: () => api.get<Client[]>(`/clients/api/v1/clients/${myClientId}/referrals`).then(r => r.data),
-    enabled: !!myClientId,
-  });
+  function handleLogout() {
+    logout();
+    navigate('/login');
+  }
 
   const photoMutation = useMutation({
     mutationFn: (file: File) => {
@@ -56,13 +71,6 @@ export default function ProfilePage() {
     const file = e.target.files?.[0];
     if (file) photoMutation.mutate(file);
     e.target.value = '';
-  }
-
-  function copyReferralCode() {
-    if (!clientProfile?.referralCode) return;
-    navigator.clipboard.writeText(clientProfile.referralCode);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
   }
 
   // Password change
@@ -179,6 +187,8 @@ export default function ProfilePage() {
 
   return (
     <div className="animate-in space-y-5 max-w-2xl">
+      {showSearchGym && <SearchGymModal onClose={() => setShowSearchGym(false)} />}
+
       <PageHeader title="Profil" subtitle="Gérez vos informations et paramètres" />
 
       {!canEditOwnAccount && (
@@ -232,6 +242,20 @@ export default function ProfilePage() {
           </div>
         </div>
       </Card>
+
+      {/* Navigation rapide (écran 14 de la maquette) — accès secondaires client uniquement.
+          "Rejoindre une salle" retrouve sa place ici (constat n°6) : l'onglet du bas devient
+          "Séries", utile au quotidien, plutôt qu'une action ponctuelle. */}
+      {isClient && (
+        <Card padding="none" className="overflow-hidden divide-y" style={{ borderColor: 'var(--border)' }}>
+          <ProfileRow icon={<Wallet size={16} />} label="Mes paiements" onClick={() => navigate('/client/payments')} />
+          <ProfileRow icon={<Scale size={16} />} label="Mon suivi" onClick={() => navigate('/client/progress')} />
+          <ProfileRow icon={<Gift size={16} />} label="Programme de parrainage" onClick={() => navigate('/profile/referral')} />
+          <ProfileRow icon={<KeyRound size={16} />} label="Changer mon code" onClick={() => navigate('/login/pin/setup?from=profile')} />
+          <ProfileRow icon={<Search size={16} />} label="Rejoindre une salle" onClick={() => setShowSearchGym(true)} />
+          <ProfileRow icon={<LogOut size={16} />} label="Se déconnecter" danger onClick={handleLogout} />
+        </Card>
+      )}
 
       {/* Prénom / Nom — pas pour STAFF, géré par le propriétaire */}
       {canEditOwnAccount && (
@@ -333,44 +357,6 @@ export default function ProfilePage() {
           </Button>
         </form>
       </Card>
-      )}
-
-      {/* Referral program — only for CLIENT */}
-      {isClient && clientProfile?.referralCode && (
-        <Card padding="md">
-          <h3 className="text-sm font-semibold text-[var(--text)] mb-4 flex items-center gap-2">
-            <Gift size={15} className="text-[var(--text-2)]" />
-            Mon programme de parrainage
-          </h3>
-          <p className="text-xs text-[var(--text-2)] mb-3">
-            Partagez ce code avec vos proches pour qu'ils rejoignent la salle.
-          </p>
-          <div className="flex items-center gap-2 mb-4">
-            <div className="flex-1 px-4 py-3 rounded-xl font-mono text-base font-bold tracking-widest text-center bg-[var(--surface-2)] text-[var(--accent)]">
-              {clientProfile.referralCode}
-            </div>
-            <Button variant="secondary" size="sm" icon={copied ? <Check size={13} /> : <Copy size={13} />} onClick={copyReferralCode}>
-              {copied ? 'Copié' : 'Copier'}
-            </Button>
-          </div>
-          {referrals && referrals.length > 0 ? (
-            <div>
-              <p className="text-xs font-semibold text-[var(--text-2)] mb-2">
-                {referrals.length} filleul{referrals.length > 1 ? 's' : ''}
-              </p>
-              <div className="space-y-1.5">
-                {referrals.map(r => (
-                  <div key={r.id} className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-[var(--surface-2)]">
-                    <Avatar name={r.fullName} size="sm" src={resolveLogoUrl(r.photoUrl)} />
-                    <span className="text-sm text-[var(--text)]">{r.fullName}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <EmptyState title="Aucun filleul encore" description="Partagez votre code pour commencer." />
-          )}
-        </Card>
       )}
 
       {/* Tenant branding — only for GYM_OWNER */}
