@@ -45,6 +45,7 @@ interface SubscriptionLite {
 
 interface ClientLite {
   id: string;
+  status?: string;
 }
 
 interface TenantLite {
@@ -397,7 +398,7 @@ export default function AppLayout() {
   });
 
   /* ── Notifications (client) : ma demande en attente + mon abonnement qui expire ── */
-  const { data: navClientProfile } = useQuery<ClientLite>({
+  const { data: navClientProfile, isFetched: navClientProfileFetched } = useQuery<ClientLite>({
     queryKey: ['my-client-profile', user?.id, user?.tenantId],
     queryFn: () => api.get<ClientLite>(`/clients/api/v1/clients/by-user?userId=${user?.id}&tenantId=${user?.tenantId}`).then(r => r.data),
     enabled: isClient && !!user?.id && !!user?.tenantId,
@@ -405,7 +406,7 @@ export default function AppLayout() {
     staleTime: 60 * 1000,
   });
 
-  const { data: navClientSub } = useQuery<SubscriptionLite>({
+  const { data: navClientSub, isFetched: navClientSubFetched } = useQuery<SubscriptionLite>({
     queryKey: ['client-sub', navClientProfile?.id, user?.tenantId],
     queryFn: () => api.get<SubscriptionLite>(`/subscriptions/api/v1/clients/${navClientProfile?.id}/subscriptions/active?tenantId=${user?.tenantId}`).then(r => r.data),
     enabled: isClient && !!navClientProfile?.id && !!user?.tenantId,
@@ -413,13 +414,43 @@ export default function AppLayout() {
     staleTime: 60 * 1000,
   });
 
-  const { data: navClientHistory } = useQuery<SubscriptionLite[]>({
+  const { data: navClientHistory, isFetched: navClientHistoryFetched } = useQuery<SubscriptionLite[]>({
     queryKey: ['sub-history', navClientProfile?.id, user?.tenantId],
     queryFn: () => api.get<SubscriptionLite[]>(`/subscriptions/api/v1/clients/${navClientProfile?.id}/subscriptions?tenantId=${user?.tenantId}`).then(r => r.data),
     enabled: isClient && !!navClientProfile?.id && !!user?.tenantId,
     retry: false,
     staleTime: 60 * 1000,
   });
+
+  /* Paiement initié mais pas encore confirmé reçu par la salle : aucune Subscription n'existe
+     encore à ce stade (créée seulement à la confirmation propriétaire) — sans ce check, un client
+     qui vient de payer retomberait sur le carrousel de choix de plan alors qu'il a déjà une
+     demande en cours. */
+  const { data: navClientPayments, isFetched: navClientPaymentsFetched } = useQuery<PaymentLite[]>({
+    queryKey: ['my-payments', navClientProfile?.id],
+    queryFn: () => api.get<PaymentLite[]>(`/payments/api/v1/payments/client/${navClientProfile?.id}`).then(r => r.data),
+    enabled: isClient && !!navClientProfile?.id,
+    retry: false,
+    staleTime: 60 * 1000,
+  });
+
+  /* CLIENT actif, dans une salle, sans aucun abonnement ni demande en cours → écran de choix de
+     plan plein écran obligatoire avant le menu (cf. useEffect plus bas). On attend que toutes les
+     requêtes soient résolues avant de trancher, sinon on redirige à tort le temps que les données
+     chargent (faux positif sur un client qui a bien un abonnement actif). */
+  const clientPlanDataReady = navClientProfileFetched && navClientSubFetched && navClientHistoryFetched && navClientPaymentsFetched;
+  const clientHasNoPlan = isClient && !!user?.tenantId && navClientProfile?.status === 'ACTIVE'
+    && !navClientSub
+    && !(navClientHistory ?? []).some(s => s.status === 'PENDING_VALIDATION')
+    && !(navClientPayments ?? []).some(p => p.status === 'PENDING');
+
+  // CLIENT actif sans abonnement/demande en cours → écran de choix de plan plein écran, avant le
+  // menu (sauf profil, pour ne pas complètement bloquer le compte).
+  useEffect(() => {
+    if (clientPlanDataReady && clientHasNoPlan && location.pathname !== '/profile' && location.pathname !== '/choose-plan') {
+      navigate('/choose-plan', { replace: true });
+    }
+  }, [clientPlanDataReady, clientHasNoPlan, location.pathname, navigate]);
 
   /* ── Notifications (Super Admin) : salles en attente de validation de paiement plateforme ── */
   const { data: allTenants } = useQuery<TenantLite[]>({

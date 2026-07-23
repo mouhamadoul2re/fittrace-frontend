@@ -41,6 +41,7 @@ import MyPaymentsPage       from './pages/payments/MyPaymentsPage';
 import ClassListPage        from './pages/schedule/ClassListPage';
 import BookClassPage        from './pages/schedule/BookClassPage';
 import RequestsPage         from './pages/requests/RequestsPage';
+import ChoosePlanPage       from './pages/onboarding/ChoosePlanPage';
 
 type Role = 'GYM_OWNER' | 'STAFF' | 'CLIENT' | 'SUPER_ADMIN';
 
@@ -120,6 +121,9 @@ export default function App() {
       <Route path="/register"        element={<GuestRoute><RegisterPage /></GuestRoute>} />
       <Route path="/verify-otp"      element={<VerifyOtpPage />} />
       <Route path="/forgot-password" element={<GuestRoute><ForgotPasswordPage /></GuestRoute>} />
+
+      {/* ── App (authentifié, plein écran SANS le menu — cf. garde-fou dans AppLayout) ── */}
+      <Route path="/choose-plan" element={<ProtectedRoute><RoleRoute roles={['CLIENT']}><ChoosePlanPage /></RoleRoute></ProtectedRoute>} />
 
       {/* ── App (authentifié + layout) ── */}
       <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
