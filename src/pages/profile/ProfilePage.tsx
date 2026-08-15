@@ -164,7 +164,7 @@ export default function ProfilePage() {
   async function changePassword(e: React.FormEvent) {
     e.preventDefault();
     if (!otpCode || !newPwd) { setPwdError('Remplissez tous les champs.'); return; }
-    if (newPwd.length < 6) { setPwdError('Mot de passe minimum 6 caractères.'); return; }
+    if (!/^\d{4}$/.test(newPwd)) { setPwdError('Le nouveau code doit comporter exactement 4 chiffres.'); return; }
     setPwdLoading(true);
     setPwdError('');
     try {
@@ -313,7 +313,9 @@ export default function ProfilePage() {
             type="password"
             placeholder="••••••••"
             value={currentPwd}
-            onChange={(e) => setCurrentPwd(e.target.value)}
+            onChange={(e) => setCurrentPwd(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            inputMode="numeric"
+            maxLength={4}
             leftIcon={<Lock size={14} />}
             disabled={otpSent}
           />
@@ -332,7 +334,9 @@ export default function ProfilePage() {
                 type={showNew ? 'text' : 'password'}
                 placeholder="Minimum 6 caractères"
                 value={newPwd}
-                onChange={(e) => setNewPwd(e.target.value)}
+                onChange={(e) => setNewPwd(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                inputMode="numeric"
+                maxLength={4}
                 leftIcon={<Lock size={14} />}
                 rightIcon={
                   <button type="button" onClick={() => setShowNew(v => !v)} className="text-[var(--text-3)] hover:text-[var(--text-2)]">

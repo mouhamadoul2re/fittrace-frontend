@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Mail, Phone, Lock, Eye, EyeOff, Dumbbell, ArrowLeft, CheckCircle2, RefreshCw } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Dumbbell, ArrowLeft, CheckCircle2, RefreshCw } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import MeshBackground from '../../components/MeshBackground';
@@ -14,10 +14,8 @@ export default function ForgotPasswordPage() {
   const location = useLocation();
   const [step, setStep] = useState<Step>('request');
   const [identifier, setIdentifier] = useState(() => (location.state as { identifier?: string } | null)?.identifier ?? '');
-  const [channel, setChannel] = useState<Channel>('EMAIL');
+  const channel: Channel = 'EMAIL';
   const [phone, setPhone] = useState('');
-  const [maskedContact, setMaskedContact] = useState('');
-  const [sentChannel, setSentChannel] = useState<Channel>('EMAIL');
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [newPassword, setNewPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
@@ -42,14 +40,11 @@ export default function ForgotPasswordPage() {
     setError('');
     setLoading(true);
     try {
-      const { data } = await api.post<{ message: string; phone: string; channel: Channel; maskedContact: string }>(
-        '/auth/api/v1/auth/forgot-password',
+      const { data } = await api.post<{ phone: string }>(
+        '/auth/api/v1/auth/forgot-password/lookup',
         { identifier, channel }
       );
       setPhone(data.phone);
-      setMaskedContact(data.maskedContact);
-      setSentChannel(data.channel);
-      setCooldown(60);
       setStep('otp');
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } }).response?.data?.message;
@@ -73,7 +68,7 @@ export default function ForgotPasswordPage() {
     e.preventDefault();
     const code = otp.join('');
     if (code.length < 6) { setError('Entrez le code OTP.'); return; }
-    if (!newPassword || newPassword.length < 6) { setError('Mot de passe minimum 6 caractères.'); return; }
+    if (!/^\d{4}$/.test(newPassword)) { setError('Le nouveau code doit comporter exactement 4 chiffres.'); return; }
     setError('');
     setLoading(true);
     try {
@@ -106,13 +101,11 @@ export default function ForgotPasswordPage() {
     setResending(true);
     setError('');
     try {
-      const { data } = await api.post<{ message: string; phone: string; channel: Channel; maskedContact: string }>(
+      const { data } = await api.post<{ message: string; phone: string }>(
         '/auth/api/v1/auth/forgot-password',
         { identifier, channel }
       );
       setPhone(data.phone);
-      setMaskedContact(data.maskedContact);
-      setSentChannel(data.channel);
       setOtp(['', '', '', '', '', '']);
       refs.current[0]?.focus();
       setResendSuccess('Code renvoyé !');
@@ -161,9 +154,9 @@ export default function ForgotPasswordPage() {
         {/* Step: request */}
         {step === 'request' && (
           <>
-            <h1 className="text-2xl font-black text-white text-center mb-1">Mot de passe oublié</h1>
+            <h1 className="text-2xl font-black text-white text-center mb-1">Utiliser votre code reçu</h1>
             <p className="text-sm text-center mb-7" style={{ color: 'rgba(var(--ink-rgb),0.4)' }}>
-              Entrez votre email ou numéro de téléphone
+              Entrez votre email ou numéro de téléphone pour utiliser le code déjà reçu
             </p>
             <form onSubmit={handleRequest} className="space-y-4">
               <Input
@@ -175,30 +168,6 @@ export default function ForgotPasswordPage() {
                 leftIcon={<Mail size={15} />}
               />
 
-              {/* Channel picker */}
-              <div>
-                <p className="label mb-2">Recevoir le code par</p>
-                <div className="grid grid-cols-2 gap-2">
-                  {(['EMAIL', 'SMS'] as Channel[]).map((ch) => (
-                    <button
-                      key={ch}
-                      type="button"
-                      onClick={() => setChannel(ch)}
-                      className="flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold transition-all duration-150"
-                      style={{
-                        background: channel === ch ? 'rgba(34,211,238,0.12)' : 'rgba(var(--ink-rgb),0.04)',
-                        border: channel === ch ? '2px solid rgba(34,211,238,0.6)' : '2px solid rgba(var(--ink-rgb),0.08)',
-                        color: channel === ch ? '#22d3ee' : 'rgba(var(--ink-rgb),0.5)',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {ch === 'EMAIL' ? <Mail size={14} /> : <Phone size={14} />}
-                      {ch === 'EMAIL' ? 'Email' : 'SMS'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               {error && (
                 <div
                   className="text-xs rounded-xl px-4 py-3"
@@ -208,7 +177,7 @@ export default function ForgotPasswordPage() {
                 </div>
               )}
               <Button type="submit" className="w-full" size="lg" loading={loading}>
-                Envoyer le code
+                Continuer
               </Button>
             </form>
           </>
@@ -226,9 +195,7 @@ export default function ForgotPasswordPage() {
             </button>
             <h1 className="text-2xl font-black text-white text-center mb-1">Entrez le code</h1>
             <p className="text-sm text-center mb-7" style={{ color: 'rgba(var(--ink-rgb),0.4)' }}>
-              Code envoyé{' '}
-              {sentChannel === 'EMAIL' ? 'par email à' : 'par SMS au'}{' '}
-              <span className="text-white font-semibold">{maskedContact}</span>
+              Entrez le code reçu lors de la création de votre compte.
             </p>
             <form onSubmit={handleOtpContinue} className="space-y-4">
               {/* OTP boxes */}
@@ -285,7 +252,7 @@ export default function ForgotPasswordPage() {
                 style={{ color: '#22d3ee', background: 'none', border: 'none', cursor: 'pointer' }}
               >
                 <RefreshCw size={13} className={resending ? 'animate-spin' : ''} />
-                {cooldown > 0 ? `Renvoyer dans ${cooldown}s` : 'Renvoyer le code'}
+                {cooldown > 0 ? `Nouveau code dans ${cooldown}s` : 'Demander un nouveau code'}
               </button>
             </div>
           </>
@@ -301,17 +268,20 @@ export default function ForgotPasswordPage() {
             >
               <ArrowLeft size={14} /> Retour
             </button>
-            <h1 className="text-2xl font-black text-white text-center mb-1">Nouveau mot de passe</h1>
+            <h1 className="text-2xl font-black text-white text-center mb-1">Nouveau code de connexion</h1>
             <p className="text-sm text-center mb-7" style={{ color: 'rgba(var(--ink-rgb),0.4)' }}>
-              Choisissez votre nouveau mot de passe
+              Choisissez un code de 4 chiffres
             </p>
             <form onSubmit={handleReset} className="space-y-4">
               <Input
-                label="Nouveau mot de passe"
+                label="Nouveau code de connexion"
                 type={showPwd ? 'text' : 'password'}
-                placeholder="Minimum 6 caractères"
+                placeholder="0000"
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
+                onChange={(e) => setNewPassword(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                inputMode="numeric"
+                maxLength={4}
+                pattern="[0-9]{4}"
                 leftIcon={<Lock size={15} />}
                 rightIcon={
                   <button

@@ -13,6 +13,7 @@ export interface User {
   phoneVerified: boolean;
   active: boolean;
   archived?: boolean;
+  mustChangePassword?: boolean;
   lastLoginAt?: string;
   createdAt?: string;
 }

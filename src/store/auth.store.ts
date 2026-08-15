@@ -56,6 +56,7 @@ export function userFromToken(token: string): User | null {
     tenantId:      p['tenantId']  as string | undefined,
     phoneVerified: true,
     active:        true,
+    mustChangePassword: p['mustChangePassword'] as boolean | undefined,
   };
 }
 

@@ -4,13 +4,11 @@ import { useAuthStore } from './store/auth.store';
 import AppLayout from './layouts/AppLayout';
 
 // Auth pages
-import LoginPage from './pages/auth/LoginPage';
 import PasswordLoginPage from './pages/auth/PasswordLoginPage';
-import VerifyLoginOtpPage from './pages/auth/VerifyLoginOtpPage';
-import SetupPinPage from './pages/auth/SetupPinPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import VerifyOtpPage from './pages/auth/VerifyOtpPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
+import FirstLoginCodePage from './pages/auth/FirstLoginCodePage';
 
 // App pages
 import DashboardPage from './pages/dashboard/DashboardPage';
@@ -81,6 +79,7 @@ function GuestRoute({ children }: { children: React.ReactNode }) {
 /** Bloque les rôles non autorisés → redirige vers leur page d'accueil */
 function RoleRoute({ roles, children }: { roles: Role[]; children: React.ReactNode }) {
   const { user } = useAuthStore();
+  if (user?.mustChangePassword) return <Navigate to="/first-login-code" replace />;
   if (!user || !roles.includes(user.role as Role)) {
     return <Navigate to={homeFor(user?.role)} replace />;
   }
@@ -122,18 +121,19 @@ export default function App() {
       <Route path="/payment/error"     element={<PaymentCallbackPage />} />
 
       {/* ── Public ── */}
-      <Route path="/login"           element={<GuestRoute><LoginPage /></GuestRoute>} />
-      <Route path="/login/password"  element={<GuestRoute><PasswordLoginPage /></GuestRoute>} />
+      <Route path="/login"           element={<GuestRoute><PasswordLoginPage /></GuestRoute>} />
+      <Route path="/login/password"  element={<Navigate to="/login" replace />} />
       {/* Hors GuestRoute, comme /verify-otp : gèrent un état de connexion transitoire (identifiant
           déjà soumis, ou tokens déjà en poche juste après l'OTP mais avant la création du PIN). */}
-      <Route path="/login/otp"       element={<VerifyLoginOtpPage />} />
+      <Route path="/login/otp"       element={<Navigate to="/login" replace />} />
       <Route path="/register"        element={<GuestRoute><RegisterPage /></GuestRoute>} />
       <Route path="/verify-otp"      element={<VerifyOtpPage />} />
       <Route path="/forgot-password" element={<GuestRoute><ForgotPasswordPage /></GuestRoute>} />
 
       {/* ── App (authentifié, plein écran SANS le menu — cf. garde-fou dans AppLayout) ── */}
       <Route path="/choose-plan" element={<ProtectedRoute><RoleRoute roles={['CLIENT']}><ChoosePlanPage /></RoleRoute></ProtectedRoute>} />
-      <Route path="/login/pin/setup" element={<ProtectedRoute><SetupPinPage /></ProtectedRoute>} />
+      <Route path="/first-login-code" element={<ProtectedRoute><FirstLoginCodePage /></ProtectedRoute>} />
+      <Route path="/login/pin/setup" element={<Navigate to="/login" replace />} />
 
       {/* ── App (authentifié + layout) ── */}
       <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>

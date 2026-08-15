@@ -42,6 +42,7 @@ export default function PasswordLoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!identifier || !password) { setError('Veuillez remplir tous les champs.'); return; }
+    if (!/^\d{4}$/.test(password)) { setError('Le code de connexion doit comporter exactement 4 chiffres.'); return; }
     setError('');
     setLoading(true);
     try {
@@ -52,6 +53,10 @@ export default function PasswordLoginPage() {
       const user = userFromToken(data.access_token);
       if (!user) throw new Error('Token invalide');
       login(data.access_token, user, data.refresh_token);
+      if (user.mustChangePassword) {
+        navigate('/first-login-code', { replace: true });
+        return;
+      }
       if (tenantId && user.role === 'CLIENT' && user.tenantId !== tenantId) {
         if (user.tenantId) {
           // Déjà membre d'une autre salle : on ne bascule pas silencieusement, il doit la quitter d'abord.
@@ -170,11 +175,14 @@ export default function PasswordLoginPage() {
           )}
           <div>
             <Input
-              label="Mot de passe"
+              label="Code de connexion"
               type={showPwd ? 'text' : 'password'}
-              placeholder="••••••••"
+              placeholder="0000"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => setPassword(e.target.value.replace(/\D/g, '').slice(0, 4))}
+              inputMode="numeric"
+              maxLength={4}
+              pattern="[0-9]{4}"
               leftIcon={<Lock size={15} />}
               rightIcon={
                 <button
@@ -216,12 +224,6 @@ export default function PasswordLoginPage() {
             Se connecter
           </Button>
         </form>
-
-        <p className="mt-4 text-sm text-center" style={{ color: 'rgba(var(--ink-rgb),0.4)' }}>
-          <Link to="/login" className="font-semibold transition-opacity hover:opacity-70" style={{ color: '#22d3ee' }}>
-            ← Connexion sans mot de passe (client)
-          </Link>
-        </p>
 
         <p className="mt-4 text-sm text-center" style={{ color: 'rgba(var(--ink-rgb),0.4)' }}>
           Pas de compte ?{' '}

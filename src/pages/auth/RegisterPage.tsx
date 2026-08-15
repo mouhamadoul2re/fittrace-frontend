@@ -31,7 +31,7 @@ export default function RegisterPage() {
     e.preventDefault();
     if (!name) { setError('Le nom est obligatoire.'); return; }
     if (!phone || !password) { setError('Téléphone et mot de passe obligatoires.'); return; }
-    if (password.length < 6) { setError('Le mot de passe doit contenir au moins 6 caractères.'); return; }
+    if (!/^\d{4}$/.test(password)) { setError('Le code de connexion doit comporter exactement 4 chiffres.'); return; }
     setError('');
     setLoading(true);
     try {
@@ -126,11 +126,14 @@ export default function RegisterPage() {
             hint="Le code de vérification part aussi par email si renseigné — utile tant que le SMS n'arrive pas toujours."
           />
           <Input
-            label="Mot de passe *"
+            label="Code de connexion *"
             type={showPwd ? 'text' : 'password'}
-            placeholder="Minimum 6 caractères"
+            placeholder="0000"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => setPassword(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            inputMode="numeric"
+            maxLength={4}
+            pattern="[0-9]{4}"
             leftIcon={<Lock size={15} />}
             rightIcon={
               <button
