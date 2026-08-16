@@ -7,6 +7,8 @@ import { PhoneInput } from '../../components/ui/PhoneInput';
 import MeshBackground from '../../components/MeshBackground';
 import ThemeToggle from '../../components/ThemeToggle';
 import api from '../../lib/api';
+import { useAuthStore, userFromToken } from '../../store/auth.store';
+import type { TokenPair } from '../../types';
 
 export default function RegisterPage() {
   const [name, setName] = useState('');
@@ -18,6 +20,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const { login } = useAuthStore();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const tenantId = searchParams.get('tenantId') ?? undefined;
@@ -35,14 +38,18 @@ export default function RegisterPage() {
     setError('');
     setLoading(true);
     try {
-      await api.post('/auth/api/v1/auth/register', {
+      const { data } = await api.post<TokenPair>('/auth/api/v1/auth/register', {
         firstName: name,
         ...(email ? { email } : {}),
         phone,
         password,
         ...(tenantId ? { tenantId } : {}),
+        ...(referralCode ? { referralCode } : {}),
       });
-      navigate('/verify-otp', { state: { phone, firstName: name, email: email || undefined, tenantId, referralCode } });
+      const user = userFromToken(data.access_token);
+      if (!user) throw new Error('Token invalide');
+      login(data.access_token, user, data.refresh_token);
+      navigate(user.role === 'CLIENT' ? '/home' : '/dashboard');
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } }).response?.data?.message;
       setError(msg ?? "Erreur lors de l'inscription. Réessayez.");
@@ -123,7 +130,6 @@ export default function RegisterPage() {
             onChange={(e) => setEmail(e.target.value)}
             leftIcon={<Mail size={15} />}
             autoComplete="email"
-            hint="Le code de vérification part aussi par email si renseigné — utile tant que le SMS n'arrive pas toujours."
           />
           <Input
             label="Code de connexion *"

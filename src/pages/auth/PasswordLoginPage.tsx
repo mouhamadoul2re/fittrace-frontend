@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { Phone, Mail, Lock, Eye, EyeOff, Dumbbell } from 'lucide-react';
+import { Lock, Eye, EyeOff, Dumbbell } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { PhoneInput } from '../../components/ui/PhoneInput';
@@ -23,7 +23,6 @@ const floatingBadges = [
  * disponible en secours via le lien "Connexion par mot de passe" sur cet écran.
  */
 export default function PasswordLoginPage() {
-  const [tab, setTab] = useState<'phone' | 'email'>('phone');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
@@ -137,42 +136,8 @@ export default function PasswordLoginPage() {
           Connectez-vous à votre espace
         </p>
 
-        {/* Tab switcher */}
-        <div
-          className="flex rounded-full p-1 mb-6 gap-1"
-          style={{ background: 'rgba(var(--ink-rgb),0.05)', border: '1px solid rgba(var(--ink-rgb),0.07)' }}
-        >
-          {(['phone', 'email'] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => { setTab(t); setIdentifier(''); }}
-              className="flex-1 flex items-center justify-center gap-1.5 h-9 rounded-full text-xs font-bold transition-all duration-150"
-              style={
-                tab === t
-                  ? { background: 'rgba(34,211,238,0.15)', color: '#22d3ee', border: '1px solid rgba(34,211,238,0.25)' }
-                  : { color: 'rgba(var(--ink-rgb),0.4)' }
-              }
-            >
-              {t === 'phone' ? <Phone size={13} /> : <Mail size={13} />}
-              {t === 'phone' ? 'Téléphone' : 'Email'}
-            </button>
-          ))}
-        </div>
-
         <form onSubmit={handleSubmit} className="space-y-4">
-          {tab === 'phone' ? (
-            <PhoneInput label="Téléphone" value={identifier} onChange={setIdentifier} autoComplete="tel" />
-          ) : (
-            <Input
-              label="Email"
-              type="email"
-              placeholder="vous@exemple.com"
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              leftIcon={<Mail size={15} />}
-              autoComplete="email"
-            />
-          )}
+          <PhoneInput label="Téléphone" value={identifier} onChange={setIdentifier} autoComplete="tel" />
           <div>
             <Input
               label="Code de connexion"
