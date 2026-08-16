@@ -1,11 +1,11 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Flame, Calendar, Fingerprint, ChevronRight, Dumbbell } from 'lucide-react';
+import { Flame, Calendar, Fingerprint, ChevronRight, Dumbbell, Clock3 } from 'lucide-react';
 import { useAuthStore } from '../../store/auth.store';
 import { Card } from '../../components/ui/Card';
 import { Spinner } from '../../components/ui/Spinner';
 import api from '../../lib/api';
-import type { Client, Tenant, Subscription, StreakStats, ClassOccurrence, ClassBooking } from '../../types';
+import type { Client, Tenant, Subscription, Payment, StreakStats, ClassOccurrence, ClassBooking } from '../../types';
 
 function toLocalDate(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -42,6 +42,28 @@ export default function HomePage() {
     enabled: !!clientId && !!tenantId,
     retry: false,
   });
+
+  // Historique + paiements en cours : nécessaires pour distinguer "n'a jamais choisi de forfait"
+  // (→ carrousel de choix de plan) de "a payé, en attente de validation par la salle" (→ bannière
+  // d'attente) — dans les deux cas `sub` est absent (pas encore d'abonnement actif), donc l'un ou
+  // l'autre est nécessaire pour ne pas les confondre avec un simple check-in.
+  const { data: subHistory } = useQuery<Subscription[]>({
+    queryKey: ['sub-history', clientId, tenantId],
+    queryFn: () => api.get<Subscription[]>(`/subscriptions/api/v1/clients/${clientId}/subscriptions?tenantId=${tenantId}`).then(r => r.data),
+    enabled: !sub && !!clientId && !!tenantId,
+    retry: false,
+  });
+
+  const { data: myPayments } = useQuery<Payment[]>({
+    queryKey: ['my-payments', clientId],
+    queryFn: () => api.get<Payment[]>(`/payments/api/v1/payments/client/${clientId}`).then(r => r.data),
+    enabled: !sub && !!clientId,
+    retry: false,
+  });
+
+  const hasPendingValidation = (subHistory ?? []).some(s => s.status === 'PENDING_VALIDATION');
+  const hasPendingPayment = (myPayments ?? []).some(p => p.status === 'PENDING');
+  const hasNoPlan = !sub && !hasPendingValidation && !hasPendingPayment;
 
   const { data: streak } = useQuery<StreakStats>({
     queryKey: ['client-streak', clientId, tenantId],
@@ -125,22 +147,61 @@ export default function HomePage() {
         </Card>
       )}
 
-      <button
-        onClick={() => navigate('/client/qr')}
-        className="w-full flex flex-col items-center justify-center gap-2 rounded-2xl py-8 transition-all duration-150"
-        style={{ background: 'rgba(34,211,238,0.08)', border: '1px solid rgba(34,211,238,0.2)' }}
-      >
+      {hasPendingValidation || hasPendingPayment ? (
+        /* Un forfait a été choisi/payé mais la salle n'a pas encore confirmé la réception du
+           paiement — pas d'accès tant que ce n'est pas validé. */
         <div
-          className="w-12 h-12 rounded-full flex items-center justify-center"
-          style={{ background: 'rgba(34,211,238,0.15)', color: '#22d3ee' }}
+          className="w-full flex items-center gap-3 rounded-2xl px-4 py-4"
+          style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.2)' }}
         >
-          <Fingerprint size={22} />
+          <div
+            className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
+            style={{ background: 'rgba(251,191,36,0.15)', color: '#fbbf24' }}
+          >
+            <Clock3 size={18} />
+          </div>
+          <div>
+            <p className="text-sm font-bold" style={{ color: '#fbbf24' }}>Abonnement en attente de validation</p>
+            <p className="text-xs" style={{ color: 'var(--text-3)' }}>La salle doit confirmer la réception de votre paiement avant l'accès.</p>
+          </div>
         </div>
-        <div className="text-center">
-          <p className="text-sm font-bold" style={{ color: 'var(--text)' }}>Check-in</p>
-          <p className="text-xs" style={{ color: 'var(--text-3)' }}>appuie pour entrer</p>
-        </div>
-      </button>
+      ) : hasNoPlan ? (
+        /* Aucun abonnement, aucune demande en cours → propose de choisir un forfait, le check-in
+           n'a pas de sens tant que l'accès n'est pas payé/actif. */
+        <button
+          onClick={() => navigate('/choose-plan')}
+          className="w-full flex flex-col items-center justify-center gap-2 rounded-2xl py-8 transition-all duration-150"
+          style={{ background: 'rgba(34,211,238,0.08)', border: '1px solid rgba(34,211,238,0.2)' }}
+        >
+          <div
+            className="w-12 h-12 rounded-full flex items-center justify-center"
+            style={{ background: 'rgba(34,211,238,0.15)', color: '#22d3ee' }}
+          >
+            <Dumbbell size={22} />
+          </div>
+          <div className="text-center">
+            <p className="text-sm font-bold" style={{ color: 'var(--text)' }}>Choisir un forfait</p>
+            <p className="text-xs" style={{ color: 'var(--text-3)' }}>active ton accès pour commencer</p>
+          </div>
+        </button>
+      ) : (
+        <button
+          onClick={() => navigate('/client/qr')}
+          className="w-full flex flex-col items-center justify-center gap-2 rounded-2xl py-8 transition-all duration-150"
+          style={{ background: 'rgba(34,211,238,0.08)', border: '1px solid rgba(34,211,238,0.2)' }}
+        >
+          <div
+            className="w-12 h-12 rounded-full flex items-center justify-center"
+            style={{ background: 'rgba(34,211,238,0.15)', color: '#22d3ee' }}
+          >
+            <Fingerprint size={22} />
+          </div>
+          <div className="text-center">
+            <p className="text-sm font-bold" style={{ color: 'var(--text)' }}>Check-in</p>
+            <p className="text-xs" style={{ color: 'var(--text-3)' }}>appuie pour entrer</p>
+          </div>
+        </button>
+      )}
 
       {sub && (
         <button
