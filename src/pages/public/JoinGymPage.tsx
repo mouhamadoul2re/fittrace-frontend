@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Dumbbell, QrCode, Clock, MapPin, CheckCircle2, XCircle, User, Fingerprint } from 'lucide-react';
@@ -35,18 +35,65 @@ export default function JoinGymPage() {
   });
 
   const needsName = !!user && !user.firstName;
-  // Le scanneur est déjà client de CETTE salle → on propose de badger plutôt que de la rejoindre.
-  const isAlreadyMember = !!user && user.role === 'CLIENT' && !!tenant && user.tenantId === tenant.id;
+  // Le compte a déjà tenantId = cette salle — mais ça ne suffit pas à prouver qu'un profil Client
+  // existe vraiment (voir clientProfileMissing ci-dessous) : un précédent passage peut avoir
+  // rattaché le compte à la salle sans que la création du profil Client aboutisse.
+  const hasTenantId = !!user && user.role === 'CLIENT' && !!tenant && user.tenantId === tenant.id;
   // Déjà rattaché à une AUTRE salle : il doit la quitter avant de pouvoir en rejoindre une nouvelle.
-  const belongsToOtherGym = !!user && user.role === 'CLIENT' && !!tenant && !!user.tenantId && !isAlreadyMember;
+  const belongsToOtherGym = !!user && user.role === 'CLIENT' && !!tenant && !!user.tenantId && !hasTenantId;
 
-  const { data: clientProfile } = useQuery<Client>({
+  const { data: clientProfile, isError: clientProfileMissing } = useQuery<Client>({
     queryKey: ['my-client-profile', user?.id, tenant?.id],
     queryFn: () =>
       api.get<Client>(`/clients/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenant?.id}`).then(r => r.data),
-    enabled: isAlreadyMember,
+    enabled: hasTenantId,
     retry: false,
   });
+
+  // Vraiment déjà membre seulement si le profil Client existe (pas juste tenantId) → on propose de
+  // badger plutôt que de rejoindre.
+  const isAlreadyMember = hasTenantId && !!clientProfile;
+  // tenantId posé mais aucun profil Client trouvé (404) : rattachement resté à moitié fait lors
+  // d'un précédent passage (échec réseau, page quittée entre les deux appels...) — on répare en
+  // silence plutôt que de coincer l'utilisateur sur un bouton "Badger" qui ne peut pas marcher.
+  const needsRepair = hasTenantId && clientProfileMissing;
+
+  const repairAttempted = useRef(false);
+  const repairMutation = useMutation({
+    mutationFn: async () => {
+      if (!user || !tenant) return;
+      try {
+        await api.post('/clients/api/v1/clients', {
+          userId: user.id,
+          tenantId: tenant.id,
+          firstName: user.firstName ?? '',
+          lastName: user.lastName ?? '',
+          phone: user.phone,
+          email: user.email,
+        });
+      } catch (err: unknown) {
+        const msg = (err as { response?: { data?: { message?: string } } }).response?.data?.message;
+        if (!(msg?.toLowerCase().includes('already') || msg?.toLowerCase().includes('déjà'))) throw err;
+      }
+    },
+    onSuccess: async () => {
+      await refreshSession();
+      setJoined(true);
+      setTimeout(() => navigate('/dashboard'), 1500);
+    },
+    onError: (err: unknown) => {
+      const msg = (err as { response?: { data?: { message?: string } } }).response?.data?.message;
+      setJoinError(msg ?? "Erreur lors de la finalisation de l'inscription.");
+    },
+  });
+
+  useEffect(() => {
+    if (needsRepair && !repairAttempted.current) {
+      repairAttempted.current = true;
+      repairMutation.mutate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsRepair]);
 
   const checkinMutation = useMutation({
     mutationFn: () =>
@@ -154,7 +201,9 @@ export default function JoinGymPage() {
 
             <h1 className="text-2xl font-black text-white mb-1">{tenant.name}</h1>
 
-            {isAlreadyMember ? (
+            {needsRepair ? (
+              <p className="text-sm text-white/40 mb-5">Finalisation de votre inscription…</p>
+            ) : isAlreadyMember ? (
               <p className="text-sm text-white/40 mb-5">Bon retour ! Confirmez votre entrée ci-dessous.</p>
             ) : tenant.welcomeMessage ? (
               <p className="text-sm text-white/50 mb-5">{tenant.welcomeMessage}</p>
@@ -185,7 +234,32 @@ export default function JoinGymPage() {
             </div>
 
             {/* Actions */}
-            {isAlreadyMember ? (
+            {needsRepair ? (
+              /* tenantId posé mais profil Client manquant (rattachement resté à moitié fait) →
+                 on répare en silence (repairMutation ci-dessus) plutôt que de proposer un badge
+                 impossible à valider. */
+              <div className="flex flex-col items-center gap-3 py-2">
+                {repairMutation.isError ? (
+                  <>
+                    {joinError && (
+                      <p className="text-xs text-center rounded-xl px-4 py-3"
+                        style={{ color: '#f87171', background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)' }}>
+                        {joinError}
+                      </p>
+                    )}
+                    <button
+                      className="btn-primary w-full py-3 text-sm font-bold"
+                      onClick={() => { setJoinError(''); repairMutation.mutate(); }}
+                      disabled={repairMutation.isPending}
+                    >
+                      {repairMutation.isPending ? 'Nouvelle tentative…' : 'Réessayer'}
+                    </button>
+                  </>
+                ) : (
+                  <Spinner size="lg" className="text-[#22d3ee]" />
+                )}
+              </div>
+            ) : isAlreadyMember ? (
               /* Déjà client de cette salle → badger directement, pas de ré-inscription */
               <div className="flex flex-col gap-3">
                 {checkinResult && (
