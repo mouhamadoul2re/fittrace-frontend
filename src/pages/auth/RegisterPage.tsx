@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { Lock, Eye, EyeOff, Dumbbell, User, Mail, Gift } from 'lucide-react';
+import { Lock, Eye, EyeOff, Dumbbell, User, Gift } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { PhoneInput } from '../../components/ui/PhoneInput';
@@ -12,7 +12,6 @@ import type { TokenPair } from '../../types';
 
 export default function RegisterPage() {
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [referralCode, setReferralCode] = useState('');
@@ -40,7 +39,6 @@ export default function RegisterPage() {
     try {
       const { data } = await api.post<TokenPair>('/auth/api/v1/auth/register', {
         firstName: name,
-        ...(email ? { email } : {}),
         phone,
         password,
         ...(tenantId ? { tenantId } : {}),
@@ -121,15 +119,6 @@ export default function RegisterPage() {
             onChange={setPhone}
             required
             autoComplete="tel"
-          />
-          <Input
-            label="Email"
-            type="email"
-            placeholder="vous@exemple.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            leftIcon={<Mail size={15} />}
-            autoComplete="email"
           />
           <Input
             label="Code de connexion *"

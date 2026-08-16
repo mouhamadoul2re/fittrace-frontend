@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, User, Mail, Save } from 'lucide-react';
+import { ArrowLeft, User, Save } from 'lucide-react';
 import { useAuthStore } from '../../store/auth.store';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
@@ -63,10 +63,7 @@ export default function ClientFormPage() {
     setLoading(true);
     try {
       if (isEdit) {
-        await api.put(`/clients/api/v1/clients/${id}/profile`, {
-          ...form,
-          ...(form.email ? {} : {}),
-        });
+        await api.put(`/clients/api/v1/clients/${id}/profile`, form);
         navigate(backLink);
       } else {
         // Le backend crée le compte du client si besoin et lui envoie ses identifiants par SMS/email.
@@ -134,15 +131,6 @@ export default function ClientFormPage() {
             onChange={(phone) => setForm(f => ({ ...f, phone }))}
             error={errors.phone}
           />
-          <Input
-            label="Email (optionnel)"
-            type="email"
-            placeholder="client@exemple.com"
-            value={form.email}
-            onChange={set('email')}
-            leftIcon={<Mail size={15} />}
-          />
-
           {errors.submit && (
             <p className="text-xs text-[#f87171] bg-[rgba(239,68,68,0.08)] border border-[rgba(239,68,68,0.2)] rounded-lg px-3 py-2">
               {errors.submit}
