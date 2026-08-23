@@ -1,6 +1,13 @@
 {
   "name": "frontend-react",
   "compatibility_date": "2026-07-19",
+  "env": {
+    "production": {
+      "vars": {
+        "VITE_API_URL": "https://backend-10i6.onrender.com"
+      }
+    }
+  },
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
