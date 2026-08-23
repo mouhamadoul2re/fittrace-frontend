@@ -7,6 +7,7 @@ Testing automated deployment pipeline.
 
 ## API Configuration
 Backend: https://backend-10i6.onrender.com
+Deployed on: Cloudflare Workers
 
 Currently, two official plugins are available:
 
