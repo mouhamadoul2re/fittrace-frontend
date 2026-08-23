@@ -13,7 +13,6 @@ import { useAuthStore } from '../store/auth.store';
 import { Avatar } from '../components/ui/Avatar';
 import MeshBackground from '../components/MeshBackground';
 import SearchGymModal from '../components/SearchGymModal';
-import PlanSelectionModal from '../components/PlanSelectionModal';
 import api from '../lib/api';
 import { resolveLogoUrl } from '../lib/media';
 
@@ -329,11 +328,10 @@ function NavItem({ item, expanded, onAction }: { item: Item; expanded: boolean; 
 
 /* ─── AppLayout ─────────────────────────────────────────────── */
 export default function AppLayout() {
-  const [expanded,             setExpanded]             = useState(() => localStorage.getItem('sidebar_expanded') !== 'false');
-  const [activeModal,          setActiveModal]          = useState<string | null>(null);
-  const [notifOpen,            setNotifOpen]            = useState(false);
-  const [profileOpen,          setProfileOpen]          = useState(false);
-  const [showPlanModal,        setShowPlanModal]        = useState(false);
+  const [expanded,       setExpanded]       = useState(() => localStorage.getItem('sidebar_expanded') !== 'false');
+  const [activeModal,    setActiveModal]    = useState<string | null>(null);
+  const [notifOpen,      setNotifOpen]      = useState(false);
+  const [profileOpen,    setProfileOpen]    = useState(false);
 
   const { user, logout } = useAuthStore();
   const { theme, toggle: toggleTheme } = useThemeStore();
@@ -436,15 +434,12 @@ export default function AppLayout() {
     && !(navClientHistory ?? []).some(s => s.status === 'PENDING_VALIDATION')
     && !(navClientPayments ?? []).some(p => p.status === 'PENDING');
 
-  // CLIENT actif sans abonnement/demande en cours → affiche un modal de sélection de plan
-  // au-dessus de la page (ne pas rediriger, juste afficher le modal par-dessus).
+  // CLIENT actif sans abonnement/demande en cours → redirige vers /choose-plan
   useEffect(() => {
-    if (clientPlanDataReady && clientHasNoPlan && location.pathname !== '/profile') {
-      setShowPlanModal(true);
-    } else {
-      setShowPlanModal(false);
+    if (clientPlanDataReady && clientHasNoPlan && location.pathname !== '/profile' && location.pathname !== '/choose-plan') {
+      navigate('/choose-plan', { replace: true });
     }
-  }, [clientPlanDataReady, clientHasNoPlan, location.pathname]);
+  }, [clientPlanDataReady, clientHasNoPlan, location.pathname, navigate]);
 
   /* ── Notifications (Super Admin) : salles en attente de validation de paiement plateforme ── */
   const { data: allTenants } = useQuery<TenantLite[]>({
@@ -552,13 +547,6 @@ export default function AppLayout() {
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: 'var(--bg)' }}>
       {activeModal === 'search-gym' && <SearchGymModal onClose={() => setActiveModal(null)} />}
-      {showPlanModal && (
-        <PlanSelectionModal
-          userId={user?.id ?? ''}
-          tenantId={user?.tenantId ?? ''}
-          onClose={() => setShowPlanModal(false)}
-        />
-      )}
       <MeshBackground />
 
       {/* ══ Sidebar — desktop ══ */}
