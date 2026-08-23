@@ -1,8 +1,8 @@
-name: Deploy to Cloudflare Workers
+name: Deploy to Cloudflare
 
 on:
   push:
-    branches: [main]
+    branches: [release]
 
 jobs:
   deploy:
@@ -10,25 +10,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
+          node-version: '18'
 
-      - run: npm ci
-      - run: npm run build
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build
+        run: npm run build
         env:
-          # Vite fige les variables d'environnement au moment du build : sans ça, le bundle déployé
-          # garde le fallback local de src/lib/api.ts (http://localhost:8080), et toute requête API
-          # échoue en prod avec ERR_CONNECTION_REFUSED pour chaque visiteur.
           VITE_API_URL: https://backend-10i6.onrender.com
 
-      - uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          # wrangler-action ignores the locally installed devDependency version and installs its
-          # own pinned default (3.90) unless told otherwise — 3.x doesn't support an assets-only
-          # Worker (no "main" script, just wrangler.jsonc's assets.directory), hence the
-          # "Missing entry-point" failure on every run without this pin.
-          wranglerVersion: "4"
+      - name: Deploy to Cloudflare
+        run: npx wrangler deploy --env production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
