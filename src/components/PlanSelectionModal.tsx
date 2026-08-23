@@ -9,14 +9,12 @@ import api from '../lib/api';
 import type { Client, SubscriptionPlan, Tenant, PlanPopularity } from '../types';
 
 interface PlanSelectionModalProps {
-  clientId: string;
   userId: string;
   tenantId: string;
   onClose: () => void;
 }
 
 export default function PlanSelectionModal({
-  clientId,
   userId,
   tenantId,
   onClose,
@@ -73,13 +71,14 @@ export default function PlanSelectionModal({
 
   async function handlePaymentSuccess() {
     setShowPayment(false);
-    await Promise.all([
-      qc.invalidateQueries({ queryKey: ['my-payments', clientId], refetchType: 'all' }),
-      qc.invalidateQueries({ queryKey: ['my-payments-stats', clientId], refetchType: 'all' }),
-      qc.invalidateQueries({ queryKey: ['client-sub', clientId, tenantId], refetchType: 'all' }),
-      qc.invalidateQueries({ queryKey: ['sub-history', clientId, tenantId], refetchType: 'all' }),
-    ]);
-    // Modal se ferme automatiquement quand clientHasNoPlan devient false
+    if (clientProfile?.id) {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['my-payments', clientProfile.id], refetchType: 'all' }),
+        qc.invalidateQueries({ queryKey: ['my-payments-stats', clientProfile.id], refetchType: 'all' }),
+        qc.invalidateQueries({ queryKey: ['client-sub', clientProfile.id, tenantId], refetchType: 'all' }),
+        qc.invalidateQueries({ queryKey: ['sub-history', clientProfile.id, tenantId], refetchType: 'all' }),
+      ]);
+    }
     onClose();
   }
 
@@ -176,7 +175,7 @@ export default function PlanSelectionModal({
             <div className="px-5 pb-5 pt-4 flex-shrink-0 border-t border-white/5" style={{ background: 'var(--bg)' }}>
               <button
                 onClick={() => setShowPayment(true)}
-                disabled={!clientId || !selectedPlan}
+                disabled={!clientProfile?.id || !selectedPlan}
                 className="w-full flex items-center justify-center gap-2 py-4 text-sm font-bold rounded-2xl transition-all disabled:opacity-40"
                 style={{ background: accent, color: '#030407', boxShadow: selectedPlan ? `0 12px 32px -10px ${accent}90` : undefined }}
               >
@@ -191,7 +190,7 @@ export default function PlanSelectionModal({
         </div>
       </div>
 
-      {showPayment && selectedPlan && (
+      {showPayment && selectedPlan && clientProfile?.id && (
         <PaymentModal
           open={showPayment}
           onClose={() => setShowPayment(false)}
@@ -200,7 +199,7 @@ export default function PlanSelectionModal({
           priceFcfa={total}
           sessionsQuantity={perSession ? quantity : undefined}
           tenantId={tenantId}
-          clientId={clientId}
+          clientId={clientProfile.id}
           onSuccess={handlePaymentSuccess}
         />
       )}

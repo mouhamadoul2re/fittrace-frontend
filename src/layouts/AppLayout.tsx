@@ -552,9 +552,8 @@ export default function AppLayout() {
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: 'var(--bg)' }}>
       {activeModal === 'search-gym' && <SearchGymModal onClose={() => setActiveModal(null)} />}
-      {showPlanModal && navClientProfile && (
+      {showPlanModal && (
         <PlanSelectionModal
-          clientId={navClientProfile.id}
           userId={user?.id ?? ''}
           tenantId={user?.tenantId ?? ''}
           onClose={() => setShowPlanModal(false)}
