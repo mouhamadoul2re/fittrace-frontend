@@ -5,6 +5,9 @@ This template provides a minimal setup to get React working in Vite with HMR and
 ## Deployment Test
 Testing automated deployment pipeline.
 
+## API Configuration
+Backend: https://backend-10i6.onrender.com
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
