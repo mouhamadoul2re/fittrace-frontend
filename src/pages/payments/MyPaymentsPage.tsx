@@ -39,7 +39,7 @@ export default function MyPaymentsPage() {
   const { data: clientProfile } = useQuery<Client>({
     queryKey: ['my-client-profile', user?.id, tenantId],
     queryFn: () =>
-      api.get<Client>(`/clients/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenantId}`)
+      api.get<Client>(`/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenantId}`)
         .then(r => r.data),
     enabled: !!user?.id && !!tenantId,
     retry: false,

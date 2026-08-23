@@ -22,7 +22,7 @@ export default function ReferralPage() {
 
   const { data: clientProfile } = useQuery<Client>({
     queryKey: ['my-client-profile', user?.id, tenantId],
-    queryFn: () => api.get<Client>(`/clients/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenantId}`).then(r => r.data),
+    queryFn: () => api.get<Client>(`/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenantId}`).then(r => r.data),
     enabled: !!user?.id && !!tenantId,
     retry: false,
   });
@@ -30,7 +30,7 @@ export default function ReferralPage() {
 
   const { data: referrals } = useQuery<Client[]>({
     queryKey: ['my-referrals', myClientId],
-    queryFn: () => api.get<Client[]>(`/clients/api/v1/clients/${myClientId}/referrals`).then(r => r.data),
+    queryFn: () => api.get<Client[]>(`/api/v1/clients/${myClientId}/referrals`).then(r => r.data),
     enabled: !!myClientId,
   });
 

@@ -48,7 +48,7 @@ export default function SearchGymPage() {
       if (!user) return Promise.reject('Non connecté');
       // Lier l'utilisateur au tenant, puis créer la fiche client (sans ça, aucune adhésion à valider).
       await api.patch(`/auth/api/v1/auth/users/${user.id}/tenant`, { tenantId: gym!.id });
-      await api.post('/clients/api/v1/clients', {
+      await api.post('/api/v1/clients', {
         userId: user.id,
         tenantId: gym!.id,
         firstName: user.firstName ?? '',

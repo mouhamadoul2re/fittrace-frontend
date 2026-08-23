@@ -18,14 +18,14 @@ export function LeaveRequestsSection({ tenantId, onToast }: { tenantId: string; 
   const { data: requests, isLoading } = useQuery({
     queryKey: ['leave-requests', tenantId],
     queryFn: () =>
-      api.get<Client[]>(`/clients/api/v1/tenants/${tenantId}/clients?status=LEAVE_REQUESTED`)
+      api.get<Client[]>(`/api/v1/tenants/${tenantId}/clients?status=LEAVE_REQUESTED`)
         .then(r => r.data),
     enabled: !!tenantId,
   });
 
   const approveMutation = useMutation({
     mutationFn: (id: string) =>
-      api.patch(`/clients/api/v1/clients/${id}/leave/approve?tenantId=${tenantId}`),
+      api.patch(`/api/v1/clients/${id}/leave/approve?tenantId=${tenantId}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['leave-requests', tenantId] });
       onToast('Départ validé — le client a quitté la salle', 'success');
@@ -35,7 +35,7 @@ export function LeaveRequestsSection({ tenantId, onToast }: { tenantId: string; 
 
   const rejectMutation = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
-      api.patch(`/clients/api/v1/clients/${id}/leave/reject?tenantId=${tenantId}&reason=${encodeURIComponent(reason)}`),
+      api.patch(`/api/v1/clients/${id}/leave/reject?tenantId=${tenantId}&reason=${encodeURIComponent(reason)}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['leave-requests', tenantId] });
       onToast('Demande de départ refusée — le client reste actif', 'success');

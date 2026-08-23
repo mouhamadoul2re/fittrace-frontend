@@ -33,7 +33,7 @@ export default function ClientFormPage() {
   useEffect(() => {
     if (!isEdit) return;
     setLoadingData(true);
-    api.get<Client>(`/clients/api/v1/clients/${id}`)
+    api.get<Client>(`/api/v1/clients/${id}`)
       .then(r => {
         const c = r.data;
         setForm({ firstName: c.firstName, lastName: c.lastName, phone: c.phone, email: c.email ?? '' });
@@ -63,11 +63,11 @@ export default function ClientFormPage() {
     setLoading(true);
     try {
       if (isEdit) {
-        await api.put(`/clients/api/v1/clients/${id}/profile`, form);
+        await api.put(`/api/v1/clients/${id}/profile`, form);
         navigate(backLink);
       } else {
         // Le backend crée le compte du client si besoin et lui envoie ses identifiants par SMS/email.
-        const { data: created } = await api.post<Client>(`/clients/api/v1/tenants/${tenantId}/clients`, form);
+        const { data: created } = await api.post<Client>(`/api/v1/tenants/${tenantId}/clients`, form);
         navigate(`/clients/${created.id}`);
       }
     } catch (err: unknown) {

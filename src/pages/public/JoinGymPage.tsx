@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Dumbbell, QrCode, Clock, MapPin, CheckCircle2, XCircle, User, Fingerprint } from 'lucide-react';
+import { Dumbbell, QrCode, Clock, MapPin, CheckCircle2, XCircle, User, Fingerprint, Phone, Mail } from 'lucide-react';
 import MeshBackground from '../../components/MeshBackground';
 import { Spinner } from '../../components/ui/Spinner';
 import { Input } from '../../components/ui/Input';
 import { useAuthStore } from '../../store/auth.store';
+import { resolveLogoUrl } from '../../lib/media';
 import api from '../../lib/api';
 import type { Tenant, Client, CheckInResponse } from '../../types';
 
@@ -45,7 +46,7 @@ export default function JoinGymPage() {
   const { data: clientProfile, isError: clientProfileMissing } = useQuery<Client>({
     queryKey: ['my-client-profile', user?.id, tenant?.id],
     queryFn: () =>
-      api.get<Client>(`/clients/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenant?.id}`).then(r => r.data),
+      api.get<Client>(`/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenant?.id}`).then(r => r.data),
     enabled: hasTenantId,
     retry: false,
   });
@@ -63,7 +64,7 @@ export default function JoinGymPage() {
     mutationFn: async () => {
       if (!user || !tenant) return;
       try {
-        await api.post('/clients/api/v1/clients', {
+        await api.post('/api/v1/clients', {
           userId: user.id,
           tenantId: tenant.id,
           firstName: user.firstName ?? '',
@@ -79,7 +80,7 @@ export default function JoinGymPage() {
     onSuccess: async () => {
       await refreshSession();
       setJoined(true);
-      setTimeout(() => navigate('/dashboard'), 1500);
+      setTimeout(() => navigate('/choose-plan'), 1500);
     },
     onError: (err: unknown) => {
       const msg = (err as { response?: { data?: { message?: string } } }).response?.data?.message;
@@ -121,7 +122,7 @@ export default function JoinGymPage() {
     try {
       await api.patch(`/auth/api/v1/auth/users/${user.id}/tenant`, { tenantId: tenant.id });
       try {
-        await api.post('/clients/api/v1/clients', {
+        await api.post('/api/v1/clients', {
           userId: user.id,
           tenantId: tenant.id,
           firstName: firstName ?? user.firstName ?? '',
@@ -137,7 +138,7 @@ export default function JoinGymPage() {
       }
       await refreshSession();
       setJoined(true);
-      setTimeout(() => navigate('/dashboard'), 1500);
+      setTimeout(() => navigate('/choose-plan'), 1500);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } }).response?.data?.message;
       setJoinError(msg ?? 'Erreur lors de l\'inscription.');
@@ -186,7 +187,7 @@ export default function JoinGymPage() {
             {/* Logo / Icône */}
             {tenant.logoUrl ? (
               <img
-                src={tenant.logoUrl}
+                src={resolveLogoUrl(tenant.logoUrl)}
                 alt={tenant.name}
                 className="w-20 h-20 rounded-2xl object-cover mx-auto mb-5"
               />
@@ -213,6 +214,11 @@ export default function JoinGymPage() {
 
             {/* Infos */}
             <div className="space-y-2 mb-6 text-left">
+              {tenant.description && (
+                <div className="bg-white/5 rounded-xl px-4 py-3">
+                  <p className="text-sm text-white/70">{tenant.description}</p>
+                </div>
+              )}
               {tenant.openingHours && (
                 <div className="flex items-start gap-2.5 bg-white/5 rounded-xl px-4 py-3">
                   <Clock size={15} className="text-[#22d3ee] flex-shrink-0 mt-0.5" />
@@ -228,6 +234,24 @@ export default function JoinGymPage() {
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-white/30 mb-0.5">Adresse</p>
                     <p className="text-sm text-white/70">{tenant.address}</p>
+                  </div>
+                </div>
+              )}
+              {tenant.phone && (
+                <div className="flex items-start gap-2.5 bg-white/5 rounded-xl px-4 py-3">
+                  <Phone size={15} className="text-[#22d3ee] flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-white/30 mb-0.5">Téléphone</p>
+                    <p className="text-sm text-white/70">{tenant.phone}</p>
+                  </div>
+                </div>
+              )}
+              {tenant.email && (
+                <div className="flex items-start gap-2.5 bg-white/5 rounded-xl px-4 py-3">
+                  <Mail size={15} className="text-[#22d3ee] flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-white/30 mb-0.5">Email</p>
+                    <p className="text-sm text-white/70">{tenant.email}</p>
                   </div>
                 </div>
               )}

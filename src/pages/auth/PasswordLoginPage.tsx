@@ -65,7 +65,7 @@ export default function PasswordLoginPage() {
         }
         try {
           await api.patch(`/auth/api/v1/auth/users/${user.id}/tenant`, { tenantId });
-          await api.post('/clients/api/v1/clients', {
+          await api.post('/api/v1/clients', {
             userId: user.id,
             tenantId,
             firstName: user.firstName ?? '',

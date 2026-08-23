@@ -57,7 +57,7 @@ export default function MyProgressPage() {
 
   const { data: clientProfile } = useQuery<Client>({
     queryKey: ['my-client-profile', user?.id, tenantId],
-    queryFn: () => api.get<Client>(`/clients/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenantId}`).then(r => r.data),
+    queryFn: () => api.get<Client>(`/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenantId}`).then(r => r.data),
     enabled: !!user?.id && !!tenantId,
     retry: false,
   });
@@ -65,12 +65,12 @@ export default function MyProgressPage() {
 
   const { data: measurements, isLoading } = useQuery({
     queryKey: ['my-measurements', clientId],
-    queryFn: () => api.get<ClientMeasurement[]>(`/clients/api/v1/clients/${clientId}/measurements`).then(r => r.data),
+    queryFn: () => api.get<ClientMeasurement[]>(`/api/v1/clients/${clientId}/measurements`).then(r => r.data),
     enabled: !!clientId,
   });
 
   const recordMutation = useMutation({
-    mutationFn: () => api.post(`/clients/api/v1/clients/${clientId}/measurements`, {
+    mutationFn: () => api.post(`/api/v1/clients/${clientId}/measurements`, {
       weightKg: weightKg ? Number(weightKg) : undefined,
       bodyFatPercent: bodyFatPercent ? Number(bodyFatPercent) : undefined,
       notes: notes || undefined,
@@ -87,7 +87,7 @@ export default function MyProgressPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => api.delete(`/clients/api/v1/clients/${clientId}/measurements/${id}`),
+    mutationFn: (id: string) => api.delete(`/api/v1/clients/${clientId}/measurements/${id}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['my-measurements', clientId] }),
   });
 

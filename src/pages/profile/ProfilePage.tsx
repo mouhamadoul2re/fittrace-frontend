@@ -45,7 +45,7 @@ export default function ProfilePage() {
 
   const { data: clientProfile } = useQuery<Client>({
     queryKey: ['my-client-profile', user?.id, tenantId],
-    queryFn: () => api.get<Client>(`/clients/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenantId}`).then(r => r.data),
+    queryFn: () => api.get<Client>(`/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenantId}`).then(r => r.data),
     enabled: isClient && !!user?.id && !!tenantId,
     retry: false,
   });
@@ -60,7 +60,7 @@ export default function ProfilePage() {
     mutationFn: (file: File) => {
       const formData = new FormData();
       formData.append('file', file);
-      return api.post(`/clients/api/v1/clients/${myClientId}/photo`, formData, {
+      return api.post(`/api/v1/clients/${myClientId}/photo`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
     },

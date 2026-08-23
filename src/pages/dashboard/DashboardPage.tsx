@@ -153,7 +153,7 @@ export default function DashboardPage() {
 
   const { data: clientsData, isLoading: loadingClients } = useQuery({
     queryKey: ['clients-count', tenantId],
-    queryFn: () => api.get<{ activeClients: number }>(`/clients/api/v1/tenants/${tenantId}/clients/count`).then(r => r.data),
+    queryFn: () => api.get<{ activeClients: number }>(`/api/v1/tenants/${tenantId}/clients/count`).then(r => r.data),
     enabled: isOwner && !!tenantId,
   });
 
@@ -201,7 +201,7 @@ export default function DashboardPage() {
 
   const { data: clientProfile } = useQuery({
     queryKey: ['my-client-profile', user?.id, tenantId],
-    queryFn: () => api.get<Client>(`/clients/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenantId}`).then(r => r.data),
+    queryFn: () => api.get<Client>(`/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenantId}`).then(r => r.data),
     enabled: isClient && !!user?.id && !!tenantId,
     retry: false,
   });
@@ -241,7 +241,7 @@ export default function DashboardPage() {
 
   const { data: clientsList } = useQuery({
     queryKey: ['clients', tenantId],
-    queryFn: () => api.get<Client[]>(`/clients/api/v1/tenants/${tenantId}/clients`).then(r => r.data),
+    queryFn: () => api.get<Client[]>(`/api/v1/tenants/${tenantId}/clients`).then(r => r.data),
     enabled: isOwner && !!tenantId,
   });
 

@@ -296,7 +296,7 @@ export default function MySubscriptionPage() {
   const { data: clientProfile, isError: clientProfileError, isFetched: clientProfileFetched } = useQuery<Client>({
     queryKey: ['my-client-profile', user?.id, tenantId],
     queryFn: () =>
-      api.get<Client>(`/clients/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenantId}`)
+      api.get<Client>(`/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenantId}`)
         .then(r => r.data),
     enabled: !!user?.id && !!tenantId,
     retry: false,
@@ -310,7 +310,7 @@ export default function MySubscriptionPage() {
      ("clientId: ne doit pas être nul") au moment de payer plutôt qu'un message actionnable ici. */
   const repairClientMutation = useMutation({
     mutationFn: () =>
-      api.post('/clients/api/v1/clients', {
+      api.post('/api/v1/clients', {
         userId: user!.id,
         tenantId,
         firstName: user?.firstName ?? '',
@@ -487,7 +487,7 @@ export default function MySubscriptionPage() {
   });
 
   const leaveMutation = useMutation({
-    mutationFn: () => api.patch(`/clients/api/v1/clients/${clientId}/leave?tenantId=${tenantId}`),
+    mutationFn: () => api.patch(`/api/v1/clients/${clientId}/leave?tenantId=${tenantId}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['my-client-profile'] });
       closeConfirm();
@@ -496,7 +496,7 @@ export default function MySubscriptionPage() {
   });
 
   const cancelLeaveMutation = useMutation({
-    mutationFn: () => api.patch(`/clients/api/v1/clients/${clientId}/leave/cancel?tenantId=${tenantId}`),
+    mutationFn: () => api.patch(`/api/v1/clients/${clientId}/leave/cancel?tenantId=${tenantId}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['my-client-profile'] }),
   });
 

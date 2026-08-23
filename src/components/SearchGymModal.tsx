@@ -60,7 +60,7 @@ export default function SearchGymModal({ onClose }: Props) {
     onSuccess: async (_, gym) => {
       if (firstName.trim()) {
         try {
-          await api.post('/clients/api/v1/clients', {
+          await api.post('/api/v1/clients', {
             userId: user!.id, tenantId: gym.id,
             firstName: firstName.trim(), lastName: lastName.trim(),
             phone: user!.phone, email: user!.email,

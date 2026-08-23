@@ -249,7 +249,7 @@ export default function AdminGymDetailPage() {
 
   const { data: clients, isLoading: loadingClients } = useQuery({
     queryKey: ['admin-clients', id],
-    queryFn: () => api.get<Client[]>(`/clients/api/v1/tenants/${id}/clients`).then(r => r.data),
+    queryFn: () => api.get<Client[]>(`/api/v1/tenants/${id}/clients`).then(r => r.data),
     enabled: !!id,
   });
 

@@ -41,7 +41,7 @@ export default function CheckinPage() {
 
   const { data: clients } = useQuery({
     queryKey: ['clients', tenantId],
-    queryFn: () => api.get<Client[]>(`/clients/api/v1/tenants/${tenantId}/clients`).then(r => r.data),
+    queryFn: () => api.get<Client[]>(`/api/v1/tenants/${tenantId}/clients`).then(r => r.data),
     enabled: mode === 'manual' && !!tenantId,
   });
 

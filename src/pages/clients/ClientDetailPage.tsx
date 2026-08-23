@@ -243,7 +243,7 @@ function RecordMeasurementModal({
   const [error, setError] = useState('');
 
   const mutation = useMutation({
-    mutationFn: () => api.post(`/clients/api/v1/clients/${clientId}/measurements`, {
+    mutationFn: () => api.post(`/api/v1/clients/${clientId}/measurements`, {
       weightKg: weightKg ? Number(weightKg) : undefined,
       bodyFatPercent: bodyFatPercent ? Number(bodyFatPercent) : undefined,
       notes: notes || undefined,
@@ -427,7 +427,7 @@ export default function ClientDetailPage() {
 
   const { data: client, isLoading } = useQuery({
     queryKey: ['client', id],
-    queryFn: () => api.get<Client>(`/clients/api/v1/clients/${id}`).then(r => r.data),
+    queryFn: () => api.get<Client>(`/api/v1/clients/${id}`).then(r => r.data),
     enabled: !!id,
   });
 
@@ -468,7 +468,7 @@ export default function ClientDetailPage() {
 
   const { data: measurements } = useQuery({
     queryKey: ['client-measurements', id],
-    queryFn: () => api.get<ClientMeasurement[]>(`/clients/api/v1/clients/${id}/measurements`).then(r => r.data),
+    queryFn: () => api.get<ClientMeasurement[]>(`/api/v1/clients/${id}/measurements`).then(r => r.data),
     enabled: !!id,
   });
 
@@ -481,7 +481,7 @@ export default function ClientDetailPage() {
   const [showMeasurementModal, setShowMeasurementModal] = useState(false);
 
   const deleteMeasurementMutation = useMutation({
-    mutationFn: (measurementId: string) => api.delete(`/clients/api/v1/clients/${id}/measurements/${measurementId}`),
+    mutationFn: (measurementId: string) => api.delete(`/api/v1/clients/${id}/measurements/${measurementId}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['client-measurements', id] }),
   });
 
@@ -489,7 +489,7 @@ export default function ClientDetailPage() {
     mutationFn: (file: File) => {
       const formData = new FormData();
       formData.append('file', file);
-      return api.post(`/clients/api/v1/clients/${id}/photo`, formData, {
+      return api.post(`/api/v1/clients/${id}/photo`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
     },
@@ -507,7 +507,7 @@ export default function ClientDetailPage() {
   }
 
   const suspendClientMutation = useMutation({
-    mutationFn: () => api.patch(`/clients/api/v1/clients/${id}/suspend?tenantId=${tenantId}&reason=`),
+    mutationFn: () => api.patch(`/api/v1/clients/${id}/suspend?tenantId=${tenantId}&reason=`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['client', id] });
       showToast('Client suspendu');
@@ -516,7 +516,7 @@ export default function ClientDetailPage() {
   });
 
   const reactivateClientMutation = useMutation({
-    mutationFn: () => api.patch(`/clients/api/v1/clients/${id}/reactivate?tenantId=${tenantId}`),
+    mutationFn: () => api.patch(`/api/v1/clients/${id}/reactivate?tenantId=${tenantId}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['client', id] });
       showToast('Client réactivé');
@@ -525,7 +525,7 @@ export default function ClientDetailPage() {
   });
 
   const approveLeaveMutation = useMutation({
-    mutationFn: () => api.patch(`/clients/api/v1/clients/${id}/leave/approve?tenantId=${tenantId}`),
+    mutationFn: () => api.patch(`/api/v1/clients/${id}/leave/approve?tenantId=${tenantId}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['client', id] });
       showToast('Départ validé — le client a quitté la salle');
@@ -534,7 +534,7 @@ export default function ClientDetailPage() {
   });
 
   const rejectLeaveMutation = useMutation({
-    mutationFn: (reason: string) => api.patch(`/clients/api/v1/clients/${id}/leave/reject?tenantId=${tenantId}&reason=${encodeURIComponent(reason)}`),
+    mutationFn: (reason: string) => api.patch(`/api/v1/clients/${id}/leave/reject?tenantId=${tenantId}&reason=${encodeURIComponent(reason)}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['client', id] });
       showToast('Demande de départ refusée — le client reste actif');

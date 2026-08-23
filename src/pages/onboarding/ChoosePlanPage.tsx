@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Dumbbell, LogOut, User, ArrowRight, Clock, Sparkles } from 'lucide-react';
+import { Dumbbell, LogOut, User, ArrowRight, Clock, Sparkles, X } from 'lucide-react';
 import { useAuthStore } from '../../store/auth.store';
 import { Spinner } from '../../components/ui/Spinner';
 import PlanList from '../../components/PlanList';
@@ -33,7 +33,7 @@ export default function ChoosePlanPage() {
 
   const { data: clientProfile } = useQuery<Client>({
     queryKey: ['my-client-profile', user?.id, tenantId],
-    queryFn: () => api.get<Client>(`/clients/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenantId}`).then(r => r.data),
+    queryFn: () => api.get<Client>(`/api/v1/clients/by-user?userId=${user?.id}&tenantId=${tenantId}`).then(r => r.data),
     enabled: !!user?.id && !!tenantId,
     retry: false,
   });
@@ -43,6 +43,21 @@ export default function ChoosePlanPage() {
     queryFn: () => api.get<SubscriptionPlan[]>(`/subscriptions/api/v1/tenants/${tenantId}/plans/active`).then(r => r.data),
     enabled: !!tenantId,
   });
+
+  // Vérifie que le client n'a PAS d'abonnement actif — sinon redirection vers accueil
+  // (ce guard s'applique même ici puisque /choose-plan est DEHORS du layout AppLayout)
+  const { data: clientSub } = useQuery({
+    queryKey: ['client-sub', clientProfile?.id, tenantId],
+    queryFn: () => api.get(`/subscriptions/api/v1/clients/${clientProfile?.id}/subscriptions/active?tenantId=${tenantId}`).then(r => r.data),
+    enabled: !!clientProfile?.id && !!tenantId,
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (clientProfile?.id && clientSub?.id) {
+      navigate('/home', { replace: true });
+    }
+  }, [clientSub?.id, clientProfile?.id, navigate]);
 
   // "Le plus choisi" : le plan avec le plus d'abonnements actifs actuellement — donnée réelle
   // plutôt qu'un badge marketing arbitraire. Best-effort : si la requête échoue (ex: droits), on
@@ -104,16 +119,23 @@ export default function ChoosePlanPage() {
       {/* Header minimal — pas le menu complet, juste de quoi ne pas être coincé */}
       <div className="flex items-center justify-between px-5 py-4 flex-shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          {gym?.logoUrl ? (
-            <img src={resolveLogoUrl(gym.logoUrl)} alt="" className="w-9 h-9 rounded-xl object-cover flex-shrink-0" />
-          ) : (
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${accent}22`, color: accent }}>
-              <Dumbbell size={16} />
-            </div>
-          )}
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden" style={{ background: gym?.logoUrl ? 'transparent' : `${accent}22`, color: accent }}>
+            {gym?.logoUrl ? (
+              <img src={resolveLogoUrl(gym.logoUrl)} alt="" className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+            ) : null}
+            {!gym?.logoUrl && <Dumbbell size={16} />}
+          </div>
           <p className="text-sm font-bold truncate" style={{ color: 'var(--text)' }}>{gym?.name ?? 'Votre salle'}</p>
         </div>
         <div className="flex items-center gap-1.5 flex-shrink-0">
+          <button
+            onClick={() => navigate('/profile')}
+            className="w-9 h-9 rounded-xl flex items-center justify-center transition-colors hover:bg-white/5"
+            style={{ color: 'var(--text-2)' }}
+            title="Fermer"
+          >
+            <X size={16} />
+          </button>
           <button
             onClick={() => navigate('/profile')}
             className="w-9 h-9 rounded-xl flex items-center justify-center transition-colors"
@@ -165,12 +187,20 @@ export default function ChoosePlanPage() {
               popularPlanId={popularPlanId?.id}
             />
 
-            {gym?.openingHours && (
-              <div className="flex items-center gap-2 mt-5 text-xs" style={{ color: 'var(--text-3)' }}>
-                <Clock size={13} style={{ color: accent }} />
-                Salle ouverte {gym.openingHours}
-              </div>
-            )}
+            <div className="space-y-2 mt-5">
+              {gym?.openingHours && (
+                <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-3)' }}>
+                  <Clock size={13} style={{ color: accent }} />
+                  Salle ouverte {gym.openingHours}
+                </div>
+              )}
+              {gym?.address && (
+                <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-3)' }}>
+                  <span style={{ color: accent }}>📍</span>
+                  {gym.address}
+                </div>
+              )}
+            </div>
           </>
         )}
 

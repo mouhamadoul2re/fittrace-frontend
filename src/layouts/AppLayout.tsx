@@ -13,6 +13,7 @@ import { useAuthStore } from '../store/auth.store';
 import { Avatar } from '../components/ui/Avatar';
 import MeshBackground from '../components/MeshBackground';
 import SearchGymModal from '../components/SearchGymModal';
+import PlanSelectionModal from '../components/PlanSelectionModal';
 import api from '../lib/api';
 import { resolveLogoUrl } from '../lib/media';
 
@@ -328,10 +329,11 @@ function NavItem({ item, expanded, onAction }: { item: Item; expanded: boolean; 
 
 /* ─── AppLayout ─────────────────────────────────────────────── */
 export default function AppLayout() {
-  const [expanded,       setExpanded]       = useState(() => localStorage.getItem('sidebar_expanded') !== 'false');
-  const [activeModal,    setActiveModal]    = useState<string | null>(null);
-  const [notifOpen,      setNotifOpen]      = useState(false);
-  const [profileOpen,    setProfileOpen]    = useState(false);
+  const [expanded,             setExpanded]             = useState(() => localStorage.getItem('sidebar_expanded') !== 'false');
+  const [activeModal,          setActiveModal]          = useState<string | null>(null);
+  const [notifOpen,            setNotifOpen]            = useState(false);
+  const [profileOpen,          setProfileOpen]          = useState(false);
+  const [showPlanModal,        setShowPlanModal]        = useState(false);
 
   const { user, logout } = useAuthStore();
   const { theme, toggle: toggleTheme } = useThemeStore();
@@ -367,7 +369,7 @@ export default function AppLayout() {
 
   const { data: leaveRequests } = useQuery<ClientLite[]>({
     queryKey: ['leave-requests', user?.tenantId],
-    queryFn: () => api.get<ClientLite[]>(`/clients/api/v1/tenants/${user?.tenantId}/clients?status=LEAVE_REQUESTED`).then(r => r.data),
+    queryFn: () => api.get<ClientLite[]>(`/api/v1/tenants/${user?.tenantId}/clients?status=LEAVE_REQUESTED`).then(r => r.data),
     enabled: isOwner && !!user?.tenantId,
     staleTime: 60 * 1000,
   });
@@ -390,7 +392,7 @@ export default function AppLayout() {
   /* ── Notifications (client) : ma demande en attente + mon abonnement qui expire ── */
   const { data: navClientProfile, isFetched: navClientProfileFetched } = useQuery<ClientLite>({
     queryKey: ['my-client-profile', user?.id, user?.tenantId],
-    queryFn: () => api.get<ClientLite>(`/clients/api/v1/clients/by-user?userId=${user?.id}&tenantId=${user?.tenantId}`).then(r => r.data),
+    queryFn: () => api.get<ClientLite>(`/api/v1/clients/by-user?userId=${user?.id}&tenantId=${user?.tenantId}`).then(r => r.data),
     enabled: isClient && !!user?.id && !!user?.tenantId,
     retry: false,
     staleTime: 60 * 1000,
@@ -434,13 +436,15 @@ export default function AppLayout() {
     && !(navClientHistory ?? []).some(s => s.status === 'PENDING_VALIDATION')
     && !(navClientPayments ?? []).some(p => p.status === 'PENDING');
 
-  // CLIENT actif sans abonnement/demande en cours → écran de choix de plan plein écran, avant le
-  // menu (sauf profil, pour ne pas complètement bloquer le compte).
+  // CLIENT actif sans abonnement/demande en cours → affiche un modal de sélection de plan
+  // au-dessus de la page (ne pas rediriger, juste afficher le modal par-dessus).
   useEffect(() => {
-    if (clientPlanDataReady && clientHasNoPlan && location.pathname !== '/profile' && location.pathname !== '/choose-plan') {
-      navigate('/choose-plan', { replace: true });
+    if (clientPlanDataReady && clientHasNoPlan && location.pathname !== '/profile') {
+      setShowPlanModal(true);
+    } else {
+      setShowPlanModal(false);
     }
-  }, [clientPlanDataReady, clientHasNoPlan, location.pathname, navigate]);
+  }, [clientPlanDataReady, clientHasNoPlan, location.pathname]);
 
   /* ── Notifications (Super Admin) : salles en attente de validation de paiement plateforme ── */
   const { data: allTenants } = useQuery<TenantLite[]>({
@@ -548,6 +552,14 @@ export default function AppLayout() {
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: 'var(--bg)' }}>
       {activeModal === 'search-gym' && <SearchGymModal onClose={() => setActiveModal(null)} />}
+      {showPlanModal && navClientProfile && (
+        <PlanSelectionModal
+          clientId={navClientProfile.id}
+          userId={user?.id ?? ''}
+          tenantId={user?.tenantId ?? ''}
+          onClose={() => setShowPlanModal(false)}
+        />
+      )}
       <MeshBackground />
 
       {/* ══ Sidebar — desktop ══ */}

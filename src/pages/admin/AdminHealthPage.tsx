@@ -32,7 +32,7 @@ export default function AdminHealthPage() {
 
   const { data: healthScores = [], isLoading } = useQuery({
     queryKey: ['client-health'],
-    queryFn: () => api.get<ClientHealth[]>('/clients/api/v1/health-scores').then(r => r.data).catch(() => []),
+    queryFn: () => api.get<ClientHealth[]>('/api/v1/health-scores').then(r => r.data).catch(() => []),
   });
 
   const stats = {

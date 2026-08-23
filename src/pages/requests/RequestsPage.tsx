@@ -39,7 +39,7 @@ export default function RequestsPage() {
 
   const { data: leaveRequests } = useQuery({
     queryKey: ['leave-requests', tenantId],
-    queryFn: () => api.get<Client[]>(`/clients/api/v1/tenants/${tenantId}/clients?status=LEAVE_REQUESTED`).then(r => r.data),
+    queryFn: () => api.get<Client[]>(`/api/v1/tenants/${tenantId}/clients?status=LEAVE_REQUESTED`).then(r => r.data),
     enabled: !!tenantId,
   });
 

@@ -46,7 +46,7 @@ export default function ClientListPage() {
 
   const { data: clients, isLoading } = useQuery({
     queryKey: ['clients', tenantId],
-    queryFn: () => api.get<Client[]>(`/clients/api/v1/tenants/${tenantId}/clients`).then(r => r.data),
+    queryFn: () => api.get<Client[]>(`/api/v1/tenants/${tenantId}/clients`).then(r => r.data),
     enabled: !!tenantId,
   });
 
@@ -67,12 +67,12 @@ export default function ClientListPage() {
   }, [subs]);
 
   const suspendMutation = useMutation({
-    mutationFn: (id: string) => api.patch(`/clients/api/v1/clients/${id}/suspend?tenantId=${tenantId}&reason=`),
+    mutationFn: (id: string) => api.patch(`/api/v1/clients/${id}/suspend?tenantId=${tenantId}&reason=`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['clients', tenantId] }),
   });
 
   const bulkSuspendMutation = useMutation({
-    mutationFn: (ids: string[]) => Promise.all(ids.map(id => api.patch(`/clients/api/v1/clients/${id}/suspend?tenantId=${tenantId}&reason=`))),
+    mutationFn: (ids: string[]) => Promise.all(ids.map(id => api.patch(`/api/v1/clients/${id}/suspend?tenantId=${tenantId}&reason=`))),
     onSuccess: (_, ids) => {
       qc.invalidateQueries({ queryKey: ['clients', tenantId] });
       setSelectedIds(new Set());
